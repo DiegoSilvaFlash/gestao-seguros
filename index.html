@@ -261,7 +261,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <div class="grupo"><h3>Carteira <span class="ref" id="refMes"></span></h3><div class="kpis k4" id="kCarteira"></div></div>
     <div class="grupo"><h3>Prêmios e pagamentos</h3><div class="kpis k4" id="kPremio"></div></div>
     <div class="grupo"><h3>Competência (apropriação)</h3><div class="kpis k3" id="kAprop"></div></div>
-    <div class="grupo"><h3>Orçamento (PCO) · saldo disponível por ramo <span class="ref" id="pcoRef"></span></h3><div class="kpis k4" id="kPco"></div></div>
+    <div class="grupo"><h3>Orçamento (PCO) · saldo do mês por ramo <span class="ref" id="pcoRef"></span></h3><div class="kpis k4" id="kPco"></div></div>
     <div class="grupo"><h3>Concentração por seguradora</h3>
       <div class="card"><div class="card-h"><div class="sub" id="concResumo"></div><div class="sub">Participação no prêmio das apólices ativas</div></div><div class="conc" id="conc"></div></div></div>
 
@@ -1240,11 +1240,14 @@ function pcoBarra(v){var p=isFinite(v)?Math.max(0,Math.min(1,v)):0,c=v>1?"var(--
 
 /* --- cartões no painel --- */
 function renderPcoPainel(){
-  var ano=+$("fAno").value,mes=+$("fMes").value,c=pcoCalc(ano,mes,S.pcoCrit),com=c.linhas.filter(function(l){return l.anual});
-  $("pcoRef").textContent="Realizado por "+c.critLbl.toLowerCase()+" até "+MESES[mes]+"/"+ano;
-  if(!com.length){$("kPco").innerHTML='<div class="kpi" style="grid-column:1/-1"><div class="lbl">Orçamento '+ano+'</div><div class="det" style="font-size:13px">Nenhum orçamento cadastrado para '+ano+'. Cadastre na aba <b>Orçamento (PCO)</b>.</div></div>';return}
-  var t=c.tot;function card(l,tot){return '<div class="kpi drill pcok" data-pco="'+esc(tot?"":l.ramo)+'" role="button" tabindex="0" title="Ver Planejado x Real"'+(l.saldo<0?' style="border-top-color:var(--crit)"':"")+'><div class="lbl">'+(tot?"Total · todos os ramos":esc(l.ramo))+'</div><div class="val"'+(l.saldo<0?' style="color:var(--crit)"':"")+'>'+brl(l.saldo)+'</div><div class="det">Saldo disponível · '+pct(l.consumo,0)+" consumido</div>"+pcoBarra(l.consumo)+'<div class="det">Orçado '+brl(l.anual)+" · Real "+brl(l.realAte)+"</div><div class=\"det\">"+pcoBadge(l)+"</div></div>"}
-  $("kPco").innerHTML=card(Object.assign({},t,{anual:t.anual}),true)+com.sort(function(a,b){return a.saldo/(a.anual||1)-b.saldo/(b.anual||1)}).map(function(l){return card(l)}).join("");
+  var ano=+$("fAno").value,mes=+$("fMes").value,c=pcoCalc(ano,mes,S.pcoCrit),ref=MESES[mes]+"/"+ano,st=pcoStatus(ano,mes);
+  $("pcoRef").textContent="Mês "+ref+" ("+pcoStLbl(st).toLowerCase()+") · realizado por "+c.critLbl.toLowerCase();
+  var L=c.linhas.map(function(l){var p=+l.P[mes]||0,r=l.R[mes]||0;return {ramo:l.ramo,p:p,r:r,saldo:p-r,cons:p?r/p:NaN}}),com=L.filter(function(x){return x.p}),sem=L.filter(function(x){return !x.p&&Math.abs(x.r)>=0.5});
+  if(!com.length){$("kPco").innerHTML='<div class="kpi" style="grid-column:1/-1"><div class="lbl">Orçamento · '+ref+'</div><div class="det" style="font-size:13px">Nenhum orçamento planejado para '+ref+'. Cadastre na aba <b>Orçamento (PCO)</b>.</div></div>';return}
+  function bdg(x){return x.saldo<-0.5?'<span class="badge crit">● Estourado no mês</span>':x.cons>=0.9?'<span class="badge warn">▲ Atenção</span>':'<span class="badge good">✓ Dentro</span>'}
+  function card(x,tot){return '<div class="kpi drill pcok" data-pco="'+esc(tot?"":x.ramo)+'" role="button" tabindex="0" title="Ver Planejado x Real"'+(x.saldo<-0.5?' style="border-top-color:var(--crit)"':"")+'><div class="lbl">'+(tot?"Total · ramos com orçamento":esc(x.ramo))+'</div><div class="val"'+(x.saldo<-0.5?' style="color:var(--crit)"':"")+'>'+brl(x.saldo)+'</div><div class="det">Saldo do mês · '+pct(x.cons,0)+" consumido</div>"+pcoBarra(x.cons)+'<div class="det">Orçado '+brl(x.p)+" · Real "+brl(x.r)+'</div><div class="det">'+bdg(x)+(tot&&sem.length?' <span class="mu" title="'+esc(sem.map(function(z){return z.ramo+": "+brl(z.r)}).join(" | "))+'">+ '+brl(sem.reduce(function(t,z){return t+z.r},0))+" em ramos sem orçamento no mês</span>":"")+"</div></div>"}
+  var T={p:0,r:0};com.forEach(function(x){T.p+=x.p;T.r+=x.r});T.saldo=T.p-T.r;T.cons=T.p?T.r/T.p:NaN;
+  $("kPco").innerHTML=(com.length>1?card(T,true):"")+com.sort(function(a,b){return a.saldo/a.p-b.saldo/b.p}).map(function(x){return card(x)}).join("");
 }
 $("kPco").addEventListener("click",function(e){var k=e.target.closest("[data-pco]");if(!k)return;PCO.ramo=k.dataset.pco;S.aba="pco";render();window.scrollTo(0,0)});
 $("kPco").addEventListener("keydown",function(e){if(e.key==="Enter"){var k=e.target.closest("[data-pco]");if(k)k.click()}});
