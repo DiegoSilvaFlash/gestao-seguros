@@ -61,7 +61,7 @@ select:focus,input:focus{outline:2px solid rgba(247,80,15,.35);border-color:var(
 .kpi.drill::after{content:"ver lista ›";position:absolute;top:12px;right:14px;font-size:11.5px;font-weight:600;color:var(--orange);opacity:.85}
 .voltar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .voltar h2{color:#fff;font-size:18px}.voltar .sb{color:#c9c9ea;font-size:12.5px}
-.t-crit{color:var(--crit)!important;font-weight:600}
+.t-crit{color:var(--crit)!important;font-weight:600}.t-good{color:var(--good)!important}
 td.wrap{white-space:normal;max-width:380px;text-align:left}
 .rch{margin:16px 0 0;color:var(--navy);font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .info{display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font-size:10px;align-items:center;justify-content:center;cursor:help}
@@ -285,7 +285,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
   <section class="view" id="v-pco" hidden>
     <div class="card">
       <div class="card-h"><div><h2>Orçamento (PCO) · Planejado x Real</h2><div class="sub" id="pcoSub"></div></div>
-        <div class="toolbar"><label class="fl">Realizado por<select id="pcoCrit"><option value="aprop">Apropriado (competência)</option><option value="pago">Pago (caixa)</option></select></label>
+        <div class="toolbar"><label class="fl">Realizado por<select id="pcoCrit"><option value="aprop">Apropriado (competência)</option><option value="pago">Pagamentos do mês (caixa)</option></select></label>
           <button class="btn primary" id="pcoEditar">Editar planejado</button><button class="btn" id="pcoCopiar">Copiar do ano anterior</button><button class="btn" id="pcoModelo">Baixar modelo Excel</button><label class="btn" style="display:inline-flex;align-items:center">Importar Excel<input type="file" id="pcoArq" accept=".xlsx,.xlsm,.xls" hidden></label></div></div>
     </div>
     <div id="pcoView">
@@ -769,7 +769,7 @@ function renderKPIs(c){
   $("kPremio").innerHTML=[
     kpi("Prêmio total das ativas",brl(c.premA),"Média por apólice: "+brl(c.ativas.length?c.premA/c.ativas.length:0),"Soma do PRÊMIO TOTAL das apólices ativas no mês."),
     kpi("Importância segurada",compacto(c.isA),"Soma da IS das ativas","Soma da IMPORTÂNCIA SEGURADA (IS) das apólices ativas."),
-    (function(){var pm=c.cx.pago[c.mes];return kpi("Pago em "+MESES_L[c.mes],brl(pm.real),(pm.prev?'<b class="t-crit">'+brl(pm.prev)+" a pagar no mês</b> · ":"")+"Acumulado Jan–"+MESES[c.mes]+": "+brl(c.pagoAte)+(c.aPagarAte-pm.prev>0.5?' · <b class="t-crit">'+brl(c.aPagarAte-pm.prev)+" em aberto de meses anteriores</b>":""),"Parcelas pagas no mês selecionado (regime de caixa). Abaixo, o acumulado do ano até esse mês.")})(),
+    (function(){var pm=c.cx.pago[c.mes],tm=pm.real+pm.prev;return kpi("Pagamentos de "+MESES_L[c.mes],brl(tm),'<span class="t-good"><b>'+brl(pm.real)+"</b> pago</span>"+(pm.prev>0.5?' · <b class="t-crit">'+brl(pm.prev)+" a pagar</b>":"")+"<br>Acumulado Jan–"+MESES[c.mes]+": "+brl(c.pagoAte+c.aPagarAte)+(c.aPagarAte-pm.prev>0.5?' · <b class="t-crit">'+brl(c.aPagarAte-pm.prev)+" em aberto de meses anteriores</b>":""),"Soma de todas as parcelas com competência no mês filtrado (pagas + a pagar), regime de caixa. Abaixo, quanto já foi pago e quanto falta.","","pagmes")})(),
     kpi("Taxa média",pct(c.taxa,3),"Prêmio ÷ importância segurada","Considera apólices ativas com IS preenchida.")
   ].join("");
   $("kAprop").innerHTML=[
@@ -1145,6 +1145,9 @@ var DRILL={
     lin:function(c){var ref=c.cM===comp(CUR_Y,CUR_M)?HOJE:fimDoMes(c.cM);return c.v90.map(function(l){var d=Math.round((pd(l.fim)-ref)/DAY);return Object.assign({},l,{dias:d,sit:d<=30?'<span class="badge crit">● Urgente</span>':d<=60?'<span class="badge warn">▲ Iniciar cotação</span>':'<span class="badge neutral">Planejar</span>'})}).sort(function(a,b){return a.dias-b.dias})},soma:["premio","is"]},
   canc:{tit:"Cancelamentos e restituições",cols:[["ap","Nº apólice"],["emp","Empresa","l"],["ramo","Ramo","l"],["ts","Tipo de seguro","t"],["seg","Seguradora","l"],["ini","Início","d"],["fim","Fim","d"],["canc","Data cancelamento","d"],["premio","Prêmio total","m"],["rest","Restituição","m"],["st","Status","s"],["obs","Obs.","t"]],
     lin:function(c){return c.base.filter(function(l){return /CANCEL/.test(l.st)||l.rest}).sort(function(a,b){return (/CANCEL/.test(b.st)-/CANCEL/.test(a.st))||(b.canc||"").localeCompare(a.canc||"")})},soma:["premio","rest"]},
+  pagmes:{tit:"Pagamentos do mês (pagos + a pagar)",cols:[["ap","Nº apólice"],["emp","Empresa","l"],["ramo","Ramo","l"],["seg","Seguradora","l"],["cor","Corretora","l"],["valor","Valor","m"],["pagoV","Pago","m"],["abertoV","A pagar","m"],["venc","Vencimento","d"],["pagarEm","Pagar em","d"],["sit","Situação","h"],["dataPg","Data pgto","d"]],
+    lin:function(c){var F=filtro(),out=[];S.base.apolices.filter(F).forEach(function(p){p.parcelas.forEach(function(x){if(x.comp!==c.cM||!x.valor)return;out.push({id:p.id,ap:p.ap,emp:p.emp,ramo:p.ramo,seg:p.seg,cor:p.cor,valor:x.valor,pagoV:x.pago?x.valor:0,abertoV:x.pago?0:x.valor,venc:x.venc,pagarEm:pagarEm(x),sit:situacaoParc(x),dataPg:x.dataPg})})});
+      return out.sort(function(a,b){return (a.pagarEm||"9").localeCompare(b.pagarEm||"9")})},soma:["valor","pagoV","abertoV"]},
   sin:{tit:"Sinistros",cols:[["data","Data","d"],["emp","Empresa","l"],["seg","Seguradora","l"],["ap","Nº apólice"],["cor","Corretor","l"],["ramo","Ramo","l"],["valor","Valor","m"],["st","Status","l"],["obs","Obs.","t"]],
     lin:function(c){return c.sin.slice().sort(function(a,b){return (b.data||"").localeCompare(a.data||"")})},soma:["valor"]}
 };
@@ -1214,25 +1217,25 @@ function pcoRamos(ano){var r={},pl=pcoPlan(ano);Object.keys(pl).forEach(function
   S.base.apolices.forEach(function(p){if(p.ramo)r[p.ramo]=1});if(S.hist.abas.length)S.hist.abas[S.hist.abas.length-1].linhas.forEach(function(l){if(l.ramo)r[l.ramo]=1});
   var fr=$("fRamo").value;return Object.keys(r).filter(function(k){return !fr||k===fr}).sort()}
 function pcoMovimento(ano,crit){ // {tot:{ramo:[12]}, real:{ramo:[12]}} — tot = tudo do mês (inclui previsto), real = efetivado
-  var tot={},real={};function add(o,r,m,v){(o[r]=o[r]||Array(12).fill(0))[m]+=v}
+  var tot={},real={},pg={};function add(o,r,m,v){(o[r]=o[r]||Array(12).fill(0))[m]+=v}
   if(crit==="pago"){
     var usaBase=ano>=+S.base.cutover.slice(0,4)||S.base.apolices.some(function(p){return p.parcelas.some(function(x){return +x.comp.slice(0,4)===ano})});
-    if(usaBase)S.base.apolices.forEach(function(p){p.parcelas.forEach(function(x){if(+x.comp.slice(0,4)!==ano||!x.valor)return;var m=+x.comp.slice(5,7)-1;add(tot,p.ramo,m,x.valor);if(x.pago)add(real,p.ramo,m,x.valor)})});
-    else{var lst=S.hist.abas.filter(function(a){return a.ano===ano}),a=lst[lst.length-1];if(a)a.linhas.forEach(function(l){l.pg.forEach(function(v,m){if(v){add(tot,l.ramo,m,v);add(real,l.ramo,m,v)}})})}
+    if(usaBase)S.base.apolices.forEach(function(p){p.parcelas.forEach(function(x){if(+x.comp.slice(0,4)!==ano||!x.valor)return;var m=+x.comp.slice(5,7)-1;add(tot,p.ramo,m,x.valor);add(real,p.ramo,m,x.valor);if(x.pago)add(pg,p.ramo,m,x.valor)})});
+    else{var lst=S.hist.abas.filter(function(a){return a.ano===ano}),a=lst[lst.length-1];if(a)a.linhas.forEach(function(l){l.pg.forEach(function(v,m){if(v){add(tot,l.ramo,m,v);add(real,l.ramo,m,v);add(pg,l.ramo,m,v)}})})}
   }else{
     for(var m=0;m<12;m++){abaDe(comp(ano,m)).linhas.forEach(function(l){if(l.aprop){add(tot,l.ramo,m,l.aprop);add(real,l.ramo,m,l.aprop)}})}
   }
-  return {tot:tot,real:real};
+  return {tot:tot,real:real,pg:pg};
 }
 function pcoCalc(ano,mes,crit){
   var mv=pcoMovimento(ano,crit),pl=pcoPlan(ano),z=function(){return Array(12).fill(0)},linhas=[];
-  pcoRamos(ano).forEach(function(r){var P=pl[r]||z(),T=mv.tot[r]||z(),R=mv.real[r]||z();
+  pcoRamos(ano).forEach(function(r){var P=pl[r]||z(),T=mv.tot[r]||z(),R=mv.real[r]||z(),G=mv.pg[r]||z();
     var anual=P.reduce(function(t,v){return t+(+v||0)},0),planAte=0,realAte=0;for(var m=0;m<=mes;m++){planAte+=+P[m]||0;realAte+=R[m]}
     var proj=T.reduce(function(t,v){return t+v},0);if(!anual&&!proj&&!realAte)return;
-    linhas.push({ramo:r,P:P,T:T,R:R,anual:anual,planAte:planAte,realAte:realAte,desvio:realAte-planAte,saldo:anual-realAte,proj:proj,saldoProj:anual-proj,consumo:anual?realAte/anual:NaN})});
+    linhas.push({ramo:r,P:P,T:T,R:R,G:G,anual:anual,planAte:planAte,realAte:realAte,desvio:realAte-planAte,saldo:anual-realAte,proj:proj,saldoProj:anual-proj,consumo:anual?realAte/anual:NaN})});
   var tot={ramo:"Total",P:z(),T:z(),R:z()};linhas.forEach(function(l){for(var m=0;m<12;m++){tot.P[m]+=+l.P[m]||0;tot.T[m]+=l.T[m];tot.R[m]+=l.R[m]}});
   ["anual","planAte","realAte","desvio","saldo","proj","saldoProj"].forEach(function(k){tot[k]=linhas.reduce(function(t,l){return t+l[k]},0)});tot.consumo=tot.anual?tot.realAte/tot.anual:NaN;
-  return {linhas:linhas,tot:tot,critLbl:crit==="pago"?"Pago (caixa)":"Apropriado (competência)"};
+  return {linhas:linhas,tot:tot,critLbl:crit==="pago"?"Pagamentos (caixa)":"Apropriado (competência)"};
 }
 function pcoBadge(l){if(!l.anual)return '<span class="badge neutral">Sem orçamento</span>';if(l.saldo<0)return '<span class="badge crit">● Estourado</span>';
   if(l.saldoProj<0)return '<span class="badge warn">▲ Projeção estoura</span>';if(l.consumo>=0.9)return '<span class="badge warn">▲ Atenção</span>';return '<span class="badge good">✓ Dentro</span>'}
@@ -1241,12 +1244,12 @@ function pcoBarra(v){var p=isFinite(v)?Math.max(0,Math.min(1,v)):0,c=v>1?"var(--
 /* --- cartões no painel --- */
 function renderPcoPainel(){
   var ano=+$("fAno").value,mes=+$("fMes").value,c=pcoCalc(ano,mes,S.pcoCrit),ref=MESES[mes]+"/"+ano,st=pcoStatus(ano,mes);
-  $("pcoRef").textContent="Mês "+ref+" ("+pcoStLbl(st).toLowerCase()+") · realizado por "+c.critLbl.toLowerCase();
-  var L=c.linhas.map(function(l){var p=+l.P[mes]||0,r=l.R[mes]||0;return {ramo:l.ramo,p:p,r:r,saldo:p-r,cons:p?r/p:NaN}}),com=L.filter(function(x){return x.p}),sem=L.filter(function(x){return !x.p&&Math.abs(x.r)>=0.5});
+  $("pcoRef").textContent="Mês "+ref+" · realizado = "+(S.pcoCrit==="pago"?"todos os pagamentos do mês (pagos + a pagar)":"apropriado do mês ("+pcoStLbl(st).toLowerCase()+")");
+  var cx=S.pcoCrit==="pago",L=c.linhas.map(function(l){var p=+l.P[mes]||0,r=l.R[mes]||0,g=l.G[mes]||0;return {ramo:l.ramo,p:p,r:r,g:g,saldo:p-r,cons:p?r/p:NaN}}),com=L.filter(function(x){return x.p}),sem=L.filter(function(x){return !x.p&&Math.abs(x.r)>=0.5});
   if(!com.length){$("kPco").innerHTML='<div class="kpi" style="grid-column:1/-1"><div class="lbl">Orçamento · '+ref+'</div><div class="det" style="font-size:13px">Nenhum orçamento planejado para '+ref+'. Cadastre na aba <b>Orçamento (PCO)</b>.</div></div>';return}
   function bdg(x){return x.saldo<-0.5?'<span class="badge crit">● Estourado no mês</span>':x.cons>=0.9?'<span class="badge warn">▲ Atenção</span>':'<span class="badge good">✓ Dentro</span>'}
-  function card(x,tot){return '<div class="kpi drill pcok" data-pco="'+esc(tot?"":x.ramo)+'" role="button" tabindex="0" title="Ver Planejado x Real"'+(x.saldo<-0.5?' style="border-top-color:var(--crit)"':"")+'><div class="lbl">'+(tot?"Total · ramos com orçamento":esc(x.ramo))+'</div><div class="val"'+(x.saldo<-0.5?' style="color:var(--crit)"':"")+'>'+brl(x.saldo)+'</div><div class="det">Saldo do mês · '+pct(x.cons,0)+" consumido</div>"+pcoBarra(x.cons)+'<div class="det">Orçado '+brl(x.p)+" · Real "+brl(x.r)+'</div><div class="det">'+bdg(x)+(tot&&sem.length?' <span class="mu" title="'+esc(sem.map(function(z){return z.ramo+": "+brl(z.r)}).join(" | "))+'">+ '+brl(sem.reduce(function(t,z){return t+z.r},0))+" em ramos sem orçamento no mês</span>":"")+"</div></div>"}
-  var T={p:0,r:0};com.forEach(function(x){T.p+=x.p;T.r+=x.r});T.saldo=T.p-T.r;T.cons=T.p?T.r/T.p:NaN;
+  function card(x,tot){return '<div class="kpi drill pcok" data-pco="'+esc(tot?"":x.ramo)+'" role="button" tabindex="0" title="Ver Planejado x Real"'+(x.saldo<-0.5?' style="border-top-color:var(--crit)"':"")+'><div class="lbl">'+(tot?"Total · ramos com orçamento":esc(x.ramo))+'</div><div class="val"'+(x.saldo<-0.5?' style="color:var(--crit)"':"")+'>'+brl(x.saldo)+'</div><div class="det">Saldo do mês · '+pct(x.cons,0)+" consumido</div>"+pcoBarra(x.cons)+'<div class="det">Orçado '+brl(x.p)+" · "+(cx?"Pagamentos ":"Real ")+brl(x.r)+'</div>'+(cx&&x.r?'<div class="det"><span class="t-good">'+brl(x.g)+' pago</span>'+(x.r-x.g>0.5?' · <span class="t-crit">'+brl(x.r-x.g)+" a pagar</span>":"")+"</div>":"")+'<div class="det">'+bdg(x)+(tot&&sem.length?' <span class="mu" title="'+esc(sem.map(function(z){return z.ramo+": "+brl(z.r)}).join(" | "))+'">+ '+brl(sem.reduce(function(t,z){return t+z.r},0))+" em ramos sem orçamento no mês</span>":"")+"</div></div>"}
+  var T={p:0,r:0,g:0};com.forEach(function(x){T.p+=x.p;T.r+=x.r;T.g+=x.g});T.saldo=T.p-T.r;T.cons=T.p?T.r/T.p:NaN;
   $("kPco").innerHTML=(com.length>1?card(T,true):"")+com.sort(function(a,b){return a.saldo/a.p-b.saldo/b.p}).map(function(x){return card(x)}).join("");
 }
 $("kPco").addEventListener("click",function(e){var k=e.target.closest("[data-pco]");if(!k)return;PCO.ramo=k.dataset.pco;S.aba="pco";render();window.scrollTo(0,0)});
