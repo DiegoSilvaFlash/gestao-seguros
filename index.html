@@ -104,7 +104,8 @@ dialog::backdrop{background:rgba(10,10,60,.55)}
 .form .chk,.chk{flex-direction:row!important;align-items:center;gap:6px!important;color:var(--text)!important;font-size:13px!important}
 .form .meta{grid-column:1/-1;font-size:12px}
 .parc{padding:0 18px 12px}.parc h4{margin:6px 0;color:var(--navy);font-size:13px}
-.prow{display:grid;grid-template-columns:150px 140px 80px 150px 34px;gap:8px;align-items:center;margin-bottom:6px}
+.pcob{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin:6px 0 4px}.pcob i{display:block;height:100%;border-radius:4px}.pcok .val{font-size:22px}.pcok.drill::after{content:"PCO ›"}#tbPco tr.pcorow{cursor:pointer}#tbPco tr.sel td{background:var(--sel)}.pcoin{width:84px;text-align:right;padding:3px 5px;font-size:12.5px}#tbPcoEdit td{padding:4px 3px}#tbPcoMes td.msel,#tbPcoMes th.msel{background:var(--sel)}#tbPcoMes tr.acum td{color:var(--text-2)}
+.prow{display:grid;grid-template-columns:140px 120px 140px 90px 70px 140px 34px;gap:8px;align-items:center;margin-bottom:6px}.prow.phd{font-size:11px;color:var(--mu,#667);font-weight:600;margin-bottom:2px}.pgem{font-weight:600;font-size:13px}.pgem.atr{color:#c62828}
 .dlg-f{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center}
 .dlg-f .sp{flex:1}
 .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -240,6 +241,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <button class="tab" data-tab="pagamentos">Pagamentos</button>
     <button class="tab" data-tab="sinistros">Sinistros</button>
     <button class="tab" data-tab="fechamento">Fechamento mensal</button>
+    <button class="tab" data-tab="pco">Orçamento (PCO)</button>
     <button class="tab" data-tab="historico">Histórico e registro</button>
   </nav>
 
@@ -249,6 +251,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <label>Empresa<select id="fEmpresa"></select></label>
     <label>Ramo<select id="fRamo"></select></label>
     <label>Seguradora<select id="fSeg"></select></label>
+    <label>Contábil<select id="fCont"></select></label>
     <label id="fGrupoWrap" title="Escolha um ramo para ver as apólices dele nos gráficos e tabelas de pago e apropriado">Visões por ramo<select id="fGrupo"></select></label>
   </div>
 
@@ -257,6 +260,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <div class="grupo"><h3>Carteira <span class="ref" id="refMes"></span></h3><div class="kpis k4" id="kCarteira"></div></div>
     <div class="grupo"><h3>Prêmios e pagamentos</h3><div class="kpis k4" id="kPremio"></div></div>
     <div class="grupo"><h3>Competência (apropriação)</h3><div class="kpis k3" id="kAprop"></div></div>
+    <div class="grupo"><h3>Orçamento (PCO) · saldo disponível por ramo <span class="ref" id="pcoRef"></span></h3><div class="kpis k4" id="kPco"></div></div>
     <div class="grupo"><h3>Concentração por seguradora</h3>
       <div class="card"><div class="card-h"><div class="sub" id="concResumo"></div><div class="sub">Participação no prêmio das apólices ativas</div></div><div class="conc" id="conc"></div></div></div>
 
@@ -273,6 +277,27 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <div class="card">
       <div class="card-h"><div><h2>Renovações e vencimentos</h2><div class="sub">Apólices ativas que vencem nos 120 dias seguintes ao mês selecionado</div></div><span class="sub" id="qtRenov"></span></div>
       <div class="tbl-wrap" style="margin-top:0;max-height:420px"><table id="tbRenov"></table></div>
+    </div>
+  </section>
+
+  <!-- ===== ORÇAMENTO (PCO) ===== -->
+  <section class="view" id="v-pco" hidden>
+    <div class="card">
+      <div class="card-h"><div><h2>Orçamento (PCO) · Planejado x Real</h2><div class="sub" id="pcoSub"></div></div>
+        <div class="toolbar"><label class="fl">Realizado por<select id="pcoCrit"><option value="aprop">Apropriado (competência)</option><option value="pago">Pago (caixa)</option></select></label>
+          <button class="btn primary" id="pcoEditar">Editar planejado</button><button class="btn" id="pcoCopiar">Copiar do ano anterior</button><button class="btn" id="pcoModelo">Baixar modelo Excel</button><label class="btn" style="display:inline-flex;align-items:center">Importar Excel<input type="file" id="pcoArq" accept=".xlsx,.xlsm,.xls" hidden></label></div></div>
+    </div>
+    <div id="pcoView">
+      <div class="grupo"><div class="kpis k4" id="pcoKpis"></div></div>
+      <div class="card"><div class="card-h"><div><h2>Por ramo</h2><div class="sub">Clique num ramo para ver o mês a mês</div></div></div><div class="tbl-wrap" style="margin-top:0"><table id="tbPco"></table></div></div>
+      <div class="card"><div class="card-h"><div><h2 id="pcoMesTit">Mês a mês</h2><div class="sub">Planejado (azul) x realizado (laranja); listrado = previsto</div></div>
+        <div class="legend"><span><i style="background:var(--navy)"></i>Planejado</span><span><i style="background:var(--orange)"></i>Realizado</span><span><i style="background-image:repeating-linear-gradient(45deg,var(--orange) 0 2px,transparent 2px 5px);border:1px solid var(--orange)"></i>Previsto</span></div></div>
+        <div class="chart" id="chPco"></div><div class="tbl-wrap"><table id="tbPcoMes"></table></div></div>
+    </div>
+    <div class="card" id="pcoEdit" hidden>
+      <div class="card-h"><div><h2 id="pcoEditTit"></h2><div class="sub">Valores mensais por ramo. Para dividir um valor anual igualmente, digite em “Distribuir anual” e clique em ÷12.</div></div>
+        <div class="toolbar"><input id="pcoNovoRamo" list="dlRamo" placeholder="Incluir ramo…" style="min-width:180px"><button type="button" class="btn sm" id="pcoAddRamo">+ Ramo</button><button class="btn" id="pcoCancelar">Cancelar</button><button class="btn primary" id="pcoSalvar">Salvar orçamento</button></div></div>
+      <div class="tbl-wrap" style="margin-top:0;max-height:none"><table id="tbPcoEdit"></table></div>
     </div>
   </section>
 
@@ -298,7 +323,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
   <section class="view" id="v-pagamentos" hidden>
     <div class="card">
       <div class="card-h"><div><h2>Pagamentos (baixa de parcelas)</h2><div class="sub" id="pResumo"></div></div>
-        <div class="toolbar"><label class="fl">Competência<input type="month" id="pComp"></label><label class="fl">Mostrar<select id="pSo"><option value="todas">Todas</option><option value="abertas">Em aberto</option><option value="pagas">Pagas</option></select></label>
+        <div class="toolbar"><label class="fl">Competência<input type="month" id="pComp"></label><label class="fl">Mostrar<select id="pSo"><option value="todas">Todas</option><option value="abertas">Em aberto</option><option value="pagas">Pagas</option><option value="prox">A pagar nos próximos 10 dias + atrasadas</option></select></label>
           <label class="fl">Data do pagamento<input type="date" id="pData"></label><button class="btn primary" id="btnPagar">Marcar selecionadas como pagas</button><button class="btn" id="btnDespagar">Voltar para em aberto</button></div></div>
       <div class="tbl-wrap" style="margin-top:0"><table id="tbPag"></table></div>
       <div class="note mu" style="margin-top:8px">Para criar ou alterar parcelas de uma apólice, abra a apólice na aba Apólices.</div>
@@ -328,7 +353,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
 </div>
 </div>
 
-<datalist id="dlSeg"></datalist><datalist id="dlEmp"></datalist><datalist id="dlRamo"></datalist><datalist id="dlCor"></datalist>
+<datalist id="dlSeg"></datalist><datalist id="dlEmp"></datalist><datalist id="dlCont"></datalist><datalist id="dlRamo"></datalist><datalist id="dlCor"></datalist>
 
 <dialog id="dlg"><form id="dlgForm">
   <div class="dlg-h"><h2 id="dlgTit">Apólice</h2><button type="button" class="btn sm" onclick="document.getElementById('dlg').close()">✕</button></div>
@@ -342,7 +367,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
     <div class="mu" id="mnSaldo" style="margin-bottom:6px"></div>
     <div id="mnLista" class="tbl-wrap" style="margin-top:0;max-height:200px"></div></div>
   <div class="parc"><h4>Parcelas (pagamentos)</h4>
-    <div class="toolbar" style="margin-bottom:8px"><label class="fl">1ª parcela<input type="month" id="parc1"></label><button type="button" class="btn sm" id="btnGerarParc">Gerar parcelas pela condição de pagamento</button><button type="button" class="btn sm" id="btnAddParc">+ Parcela</button><span class="mu" id="parcTot"></span></div>
+    <div class="toolbar" style="margin-bottom:8px"><label class="fl">1ª parcela<input type="month" id="parc1"></label><label class="fl">1º vencimento<input type="date" id="venc1"></label><button type="button" class="btn sm" id="btnGerarParc">Gerar parcelas pela condição de pagamento</button><button type="button" class="btn sm" id="btnAddParc">+ Parcela</button><span class="mu" id="parcTot"></span></div>
     <div id="parcLista"></div></div>
   <div class="dlg-f"><button type="button" class="btn danger" id="btnExcluir">Excluir</button><span class="sp"></span><button type="button" class="btn" id="btnCancelar">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
 </form></dialog>
@@ -439,6 +464,9 @@ function ramoN(t){var n=norm(t);return RAMO_MAP[n]||String(t==null?"":t).trim()|
 function mesDoNome(n){return MESES_N.indexOf(norm(n).split(" ")[0])}
 var STATUS_OPC=["ATIVA","ENDOSSO ATIVO","EM CANCELAMENTO","CANCELADA","FINALIZADA","DESPESA","PROVISÃO","EM NEGOCIAÇÃO"];
 function encerrada(st){return /CANCELADA|FINALIZ/.test(st||"")}
+// apropriação só para em CANCELADA; FINALIZADA segue até zerar o saldo (última apropriação)
+function semApropriacao(st){return /CANCELADA/.test(st||"")}
+function encerradaEm(p,c){if(/CANCELADA/.test(p.st||""))return true;if(/FINALIZ/.test(p.st||""))return !(p.finalComp&&c<=p.finalComp);return false}
 
 /* ================= leitura da planilha (histórico) ================= */
 function lerAba(ws){
@@ -449,7 +477,7 @@ function lerAba(ws){
   var H=rows[hi].map(norm);
   function ix(){for(var k=0;k<arguments.length;k++){var j=H.indexOf(arguments[k]);if(j>=0)return j}return -1}
   function ixs(p){return H.findIndex(function(h){return h.indexOf(p)===0})}
-  var C={tipo:ix("tipo"),emp:ix("empresa","matri","matriz"),bu:ix("bu"),cnpj:ix("cnpj"),seg:ix("seguradora"),ap:ix("n apolice"),cor:ix("corretora"),cc:ix("centro custo"),fluig:ix("fluig","n fluig","numero fluig"),projuris:ix("projuris","n projuris","requisicao projuris"),ramo:ix("ramo"),ts:ix("tipo seguro"),
+  var C={tipo:ix("tipo"),emp:ix("empresa","matri","matriz"),bu:ix("bu"),cnpj:ix("cnpj"),seg:ix("seguradora"),ap:ix("n apolice"),cor:ix("corretora"),cc:ix("centro custo"),fluig:ix("fluig","n fluig","numero fluig"),projuris:ix("projuris","n projuris","requisicao projuris"),certidao:ix("certidao","certidoes"),contabil:ix("contabil","conta contabil"),ramo:ix("ramo"),ts:ix("tipo seguro"),
     ini:ix("ini vig"),fim:ix("fim vig"),cob:ix("cobertura"),premio:ix("premio total"),is:ixs("importancia segurada"),status:ix("status"),
     aprop:ix("apropriacao"),acum:ix("acumulado a aprop"),cond:ix("condicao de pgto"),rest:ixs("restitu"),canc:ix("data cancelamento"),obs:ix("obs")};
   var mc=[],mp=[];H.forEach(function(h,i){var k=MESES_N.indexOf(h);if(k<0)return;if(mc[k]==null)mc[k]=i;else if(mp[k]==null)mp[k]=i});
@@ -462,7 +490,7 @@ function lerAba(ws){
     var pg=MESES_N.map(function(_,k){return mc[k]!=null?r2(xNum(r[mc[k]])):0});
     var px=mp.some(function(x){return x!=null})?MESES_N.map(function(_,k){return mp[k]!=null?r2(xNum(r[mp[k]])):0}):null;
     linhas.push({ap:ap,emp:emp.toUpperCase(),ramo:ramoN(g(r,C.ramo)),seg:s(r,C.seg).toUpperCase()||"NÃO INFORMADA",cor:s(r,C.cor),tipo:s(r,C.tipo),ts:s(r,C.ts),bu:s(r,C.bu),
-      cnpj:s(r,C.cnpj),cc:s(r,C.cc),obs:s(r,C.obs),fluig:s(r,C.fluig).replace(/^-$/,""),projuris:s(r,C.projuris).replace(/^-$/,""),ini:xData(g(r,C.ini)),fim:xData(g(r,C.fim)),cob:xNum(g(r,C.cob)),premio:r2(xNum(g(r,C.premio))),is:r2(xNum(g(r,C.is))),
+      cnpj:s(r,C.cnpj),cc:s(r,C.cc),obs:s(r,C.obs),fluig:s(r,C.fluig).replace(/^-$/,""),projuris:s(r,C.projuris).replace(/^-$/,""),certidao:s(r,C.certidao).replace(/^-$/,""),contabil:s(r,C.contabil).replace(/^-$/,""),ini:xData(g(r,C.ini)),fim:xData(g(r,C.fim)),cob:xNum(g(r,C.cob)),premio:r2(xNum(g(r,C.premio))),is:r2(xNum(g(r,C.is))),
       st:s(r,C.status).toUpperCase(),aprop:r2(xNum(g(r,C.aprop))),acum:r2(xNum(g(r,C.acum))),cond:xNum(g(r,C.cond)),rest:r2(xNum(g(r,C.rest))),canc:xData(g(r,C.canc)),pg:pg,px:px});
   });
   return {linhas:linhas,temTipo:C.tipo>=0};
@@ -507,7 +535,7 @@ function parcelasDaLinha(l,ano,pagoAte){var out=[];
 function linhaParaApolice(l,ult,quem,agora,ultComp){
     var p={id:uid(),ativa:norm(l.tipo)==="apolice ativa",emp:l.emp,bu:l.bu,cnpj:l.cnpj,seg:l.seg,ap:l.ap,cor:l.cor,cc:l.cc,ramo:l.ramo,ts:l.ts,
       ini:l.ini,fim:l.fim,cob:l.cob||0,premio:l.premio,is:l.is,st:l.st||"ATIVA",cond:l.cond||0,aprop:l.aprop,saldo:l.acum,apropDe:CONFIG.cutover,ultComp:ultComp,
-      canc:l.canc,rest:l.rest,obs:l.obs,fluig:l.fluig||"",projuris:l.projuris||"",parcelas:[],ajustes:[],origem:"planilha "+ult.nome,criadoPor:quem,criadoEm:agora,atualizadoPor:quem,atualizadoEm:agora};
+      canc:l.canc,rest:l.rest,obs:l.obs,fluig:l.fluig||"",projuris:l.projuris||"",certidao:l.certidao||"",contabil:l.contabil||"",parcelas:[],ajustes:[],origem:"planilha "+ult.nome,criadoPor:quem,criadoEm:agora,atualizadoPor:quem,atualizadoEm:agora};
     if(/RETROATIVA/.test(p.st)&&!l.acum){p.aprop=0;p.saldo=0}
     // apólice emitida sem apropriação iniciada: começa pela competência do início (retroativa no 1º fechamento)
     if(p.ativa&&!encerrada(p.st)&&!l.aprop&&!l.acum&&p.premio>0&&p.fim&&p.fim>=CONFIG.cutover+"-01"){
@@ -522,9 +550,9 @@ function manuaisDe(p,c){var sub=0,adi=0,tem=false;(p.ajustes||[]).forEach(functi
 function apropriaApolice(p,c,saldo,ult){ // valor da competência c dado o saldo e a última competência apropriada
   var mn=manuaisDe(p,c);
   if(mn.tem||mn.adi){ // apropriação manual da competência
-    var auto=0;if(!mn.tem&&!encerrada(p.st)&&p.aprop&&saldo>0){var i0=p.apropDe||c,s0=ult&&compAdd(ult,1)>i0?compAdd(ult,1):i0;if(c>=s0)auto=r2(Math.min(saldo,p.aprop*(compDiff(s0,c)+1)))}
+    var auto=0;if(!mn.tem&&!semApropriacao(p.st)&&p.aprop&&saldo>0){var i0=p.apropDe||c,s0=ult&&compAdd(ult,1)>i0?compAdd(ult,1):i0;if(c>=s0)auto=r2(Math.min(saldo,p.aprop*(compDiff(s0,c)+1)))}
     var vm=r2((mn.tem?mn.sub:auto)+mn.adi);return {v:vm,saldo:r2(saldo-vm),ult:c,manual:true};}
-  if(encerrada(p.st)||!p.aprop||saldo<=0)return {v:0,saldo:saldo,ult:ult};
+  if(semApropriacao(p.st)||!p.aprop||saldo<=0)return {v:0,saldo:saldo,ult:ult};
   var ini=p.apropDe||c;var start=ult&&compAdd(ult,1)>ini?compAdd(ult,1):ini;
   if(c<start)return {v:0,saldo:saldo,ult:ult};
   var k=compDiff(start,c)+1,v=r2(Math.min(saldo,p.aprop*k));
@@ -538,9 +566,9 @@ function simular(base,ate){ // retorna {comp: {id:{v,saldo}}} das competências 
 }
 function linhaDeApolice(p,c,v,saldo){
   var fimM=fimDoMes(c),iniM=pd(c+"-01");
-  var vig=p.ativa&&!encerrada(p.st)&&(!p.fim||pd(p.fim)>=iniM)&&(!p.ini||pd(p.ini)<=fimM);
+  var vig=p.ativa&&!encerradaEm(p,c)&&(!p.fim||pd(p.fim)>=iniM)&&(!p.ini||pd(p.ini)<=fimM);
   return {id:p.id,ap:p.ap,emp:p.emp,ramo:p.ramo,seg:p.seg,cor:p.cor,tipo:vig?"Apólice Ativa":"",ts:p.ts,bu:p.bu,cnpj:p.cnpj,cc:p.cc,obs:p.obs,ini:p.ini,fim:p.fim,cob:p.cob,
-    premio:p.premio,is:p.is,st:p.st,aprop:v,acum:saldo,cond:p.cond,rest:p.rest,canc:p.canc,fluig:p.fluig,projuris:p.projuris};
+    premio:p.premio,is:p.is,st:p.st,aprop:v,acum:saldo,cond:p.cond,rest:p.rest,canc:p.canc,fluig:p.fluig,projuris:p.projuris,certidao:p.certidao,contabil:p.contabil};
 }
 
 /* ================= armazenamento: SharePoint (Graph) ou local ================= */
@@ -615,7 +643,7 @@ async function operar(descricao,fn){
     for(var tent=0;tent<4;tent++){
       var atual=await Store.ler(CONFIG.fileBase);
       var base=atual?atual.dados:S.base,eTag=atual?atual.eTag:null;
-      var res=fn(base);if(res===false){S.ocupado=false;setConn(true,"Sincronizado");return false}
+      normalizarBase(base);var res=fn(base);if(res===false){S.ocupado=false;setConn(true,"Sincronizado");return false}
       base.log=(base.log||[]);base.log.push({quando:new Date().toISOString(),quem:Store.usuario(),o:descricao});if(base.log.length>500)base.log=base.log.slice(-500);
       try{S.eTag=await Store.gravar(CONFIG.fileBase,base,eTag);S.base=base;S.rev=(S.rev||0)+1;break}
       catch(e){if((e.status===412||e.status===409)&&tent<3){await new Promise(function(r){setTimeout(r,500+Math.random()*800)});continue}throw e}
@@ -626,11 +654,12 @@ async function operar(descricao,fn){
 }
 async function recarregar(silencioso){
   try{var v=await Store.versao(CONFIG.fileBase);if(v&&v===S.eTag&&silencioso)return;
-    var r=await Store.ler(CONFIG.fileBase);if(r){S.base=r.dados;S.eTag=r.eTag;S.rev=(S.rev||0)+1;render()}setConn(true,"Sincronizado")}
+    var r=await Store.ler(CONFIG.fileBase);if(r){S.base=normalizarBase(r.dados);S.eTag=r.eTag;S.rev=(S.rev||0)+1;render()}setConn(true,"Sincronizado")}
   catch(e){console.error(e);if(!silencioso)setConn(false,"Sem conexão")}
 }
 
 /* ================= "abas" mensais: histórico, fechamentos e mês aberto ================= */
+function saldoAtual(p){var c=comp(CUR_Y,CUR_M);if(c<primeiraAberta(S.base))return p.saldo||0;var r=sim(c)[c];return r&&r[p.id]?r[p.id].saldo:(p.saldo||0)}
 var _cacheSim=null;
 function sim(ate){var k=(S.rev||0)+"|"+ate;if(_cacheSim&&_cacheSim.k===k)return _cacheSim.v;var v=simular(S.base,ate);_cacheSim={k:k,v:v};return v}
 function abaHist(c){
@@ -654,8 +683,12 @@ function abaDe(c){ // {nome, comp, fonte:'planilha'|'fechado'|'aberto'|'projecao
 function ativa(l,a){return a.temTipo?norm(l.tipo)==="apolice ativa":/ATIV/.test(l.st)&&!encerrada(l.st)}
 
 /* ================= filtros ================= */
-function filtro(){var e=$("fEmpresa").value,r=$("fRamo").value,s=$("fSeg").value;return function(l){return (!e||l.emp===e)&&(!r||l.ramo===r)&&(!s||l.seg===s)}}
+function filtro(){var e=$("fEmpresa").value,r=$("fRamo").value,s=$("fSeg").value,ct=$("fCont").value,ks=null;
+  if(ct){ks={};S.base.apolices.forEach(function(p){if((p.contabil||"")===ct)ks[norm(p.ap)+"|"+p.emp]=1})}
+  return function(l){return (!e||l.emp===e)&&(!r||l.ramo===r)&&(!s||l.seg===s)&&(!ct||(l.contabil!=null&&l.contabil!==""?l.contabil===ct:!!ks[norm(l.ap)+"|"+l.emp]))}}
 function fillSel(el,vals,todos){var cur=el.value;el.innerHTML='<option value="">'+todos+'</option>'+vals.map(function(v){return "<option>"+esc(v)+"</option>"}).join("");if(vals.indexOf(cur)>=0)el.value=cur}
+function atualizaContabil(){var cts={};S.base.apolices.forEach(function(p){if(p.contabil)cts[p.contabil]=1});var k=Object.keys(cts).sort();fillSel($("fCont"),k,"Todos");
+  $("dlCont").innerHTML=k.map(function(s){return '<option value="'+esc(s)+'">'}).join("")}
 function initFiltros(){
   var anos={};S.hist.abas.forEach(function(a){anos[a.ano]=1});anos[CUR_Y]=1;S.base.apolices.forEach(function(p){p.parcelas.forEach(function(x){anos[+x.comp.slice(0,4)]=1})});
   var lst=Object.keys(anos).map(Number).filter(function(y){return y<=CUR_Y+1}).sort();var cur=$("fAno").value||String(CUR_Y);
@@ -664,6 +697,7 @@ function initFiltros(){
   var emp={},ramo={},seg={};S.base.apolices.concat(S.hist.abas.length?S.hist.abas[S.hist.abas.length-1].linhas:[]).forEach(function(l){emp[l.emp]=1;ramo[l.ramo]=1;seg[l.seg]=1});
   fillSel($("fEmpresa"),Object.keys(emp).sort(),"Todas");fillSel($("fGrupo"),Object.keys(ramo).sort(),"Todos os ramos");fillSel($("fRamo"),Object.keys(ramo).sort(),"Todos");fillSel($("fSeg"),Object.keys(seg).sort(),"Todas");
   var dl=$("dlSeg");dl.innerHTML=Object.keys(seg).sort().map(function(s){return '<option value="'+esc(s)+'">'}).join("");
+  atualizaContabil();
   $("dlEmp").innerHTML=Object.keys(emp).sort().map(function(s){return '<option value="'+esc(s)+'">'}).join("");
   $("dlRamo").innerHTML=Object.keys(ramo).sort().map(function(s){return '<option value="'+esc(s)+'">'}).join("");
   $("dlCor").innerHTML=Object.keys(S.base.apolices.reduce(function(o,p){if(p.cor)o[p.cor]=1;return o},{})).sort().map(function(s){return '<option value="'+esc(s)+'">'}).join("");
@@ -794,7 +828,7 @@ function renderRenov(c){
   $("tbRenov").innerHTML=h+"</tbody>";$("qtRenov").textContent=lst.length?lst.length+" apólices":"";
 }
 function renderPainel(){
-  var c=calcular();S.ultimo=c;renderKPIs(c);
+  var c=calcular();S.ultimo=c;renderKPIs(c);renderPcoPainel();
   renderBars($("chPago"),c.cx.pagoT,"var(--navy)","Pago","A pagar",c.ano,c.mes);
   renderBars($("chAprop"),c.aprT,"var(--orange)","Apropriado (fechado)","Em aberto / projeção",c.ano,c.mes,c.fontes);
   var g=$("fGrupo").value,rot=g?"Apólice · "+g:"Ramo";$("visTit1").textContent=$("visTit2").textContent=g?" · "+g:"";
@@ -813,13 +847,13 @@ function renderApolices(){
   var lst=S.base.apolices.filter(F).filter(function(p){
     if(st&&(p.st||"(sem status)")!==st)return false;
     if(tp==="ativa"&&!p.ativa)return false;if(tp==="outras"&&p.ativa)return false;
-    return !q||norm([p.ap,p.emp,p.bu,p.ramo,p.ts,p.seg,p.cor,p.st,p.cnpj,p.cc,p.obs,p.fluig,p.projuris].join(" ")).indexOf(q)>=0});
+    return !q||norm([p.ap,p.emp,p.bu,p.ramo,p.ts,p.seg,p.cor,p.st,p.cnpj,p.cc,p.obs,p.fluig,p.projuris,p.certidao,p.contabil].join(" ")).indexOf(q)>=0});
   var tot=lst.reduce(function(t,p){return t+(p.premio||0)},0);
-  var h='<thead><tr><th>#</th><th class="left">Tipo</th><th class="left">Empresa</th><th class="left">BU</th><th class="left">CNPJ</th><th class="left">Seguradora</th><th class="left">Nº apólice</th><th class="left">Corretora</th><th class="left">Centro custo</th><th class="left">Ramo</th><th class="left">Tipo de seguro</th><th>Ini vig</th><th>Fim vig</th><th>Cobertura</th><th>Prêmio total</th><th>IS</th><th class="left">Status</th><th>Apropriação</th><th>Acum. a aprop.</th><th>Cond. pgto</th><th>Parcelas pagas</th><th>Restituição</th><th>Data canc.</th><th class="left">Projuris</th><th class="left">Fluig</th><th>Aprop. manual</th><th class="left">Obs.</th><th></th></tr></thead><tbody>';
-  if(!lst.length)h+='<tr><td colspan="28" class="left mu">Nenhuma apólice para os filtros.</td></tr>';
+  var h='<thead><tr><th>#</th><th class="left">Tipo</th><th class="left">Empresa</th><th class="left">BU</th><th class="left">CNPJ</th><th class="left">Seguradora</th><th class="left">Nº apólice</th><th class="left">Corretora</th><th class="left">Centro custo</th><th class="left">Ramo</th><th class="left">Tipo de seguro</th><th>Ini vig</th><th>Fim vig</th><th>Cobertura</th><th>Prêmio total</th><th>IS</th><th class="left">Status</th><th>Apropriação</th><th title="Saldo após a apropriação de '+compLbl(comp(CUR_Y,CUR_M))+' (automáticas e manuais)">Saldo a aprop. (hoje)</th><th>Cond. pgto</th><th>Parcelas pagas</th><th>Restituição</th><th>Data canc.</th><th class="left">Projuris</th><th class="left">Fluig</th><th class="left">Certidão</th><th class="left">Contábil</th><th>Aprop. manual</th><th class="left">Obs.</th><th></th></tr></thead><tbody>';
+  if(!lst.length)h+='<tr><td colspan="30" class="left mu">Nenhuma apólice para os filtros.</td></tr>';
   lst.forEach(function(p,i){var pg=p.parcelas.filter(function(x){return x.pago}).length,b=/CANCEL/.test(p.st)?"crit":/FINALIZ/.test(p.st)?"neutral":/ATIV/.test(p.st)?"good":"warn";
-    h+="<tr><td>"+(i+1)+'</td><td class="left">'+(p.ativa?"Apólice Ativa":"")+'</td><td class="left">'+esc(p.emp)+'</td><td class="left">'+esc(p.bu)+'</td><td class="left">'+esc(p.cnpj)+'</td><td class="left">'+esc(p.seg)+'</td><td class="left">'+esc(p.ap||"—")+'</td><td class="left">'+esc(p.cor)+'</td><td class="left">'+esc(p.cc)+'</td><td class="left">'+esc(p.ramo)+'</td><td class="left trunc" title="'+esc(p.ts)+'">'+esc(p.ts)+"</td><td>"+fmtD(p.ini)+"</td><td>"+fmtD(p.fim)+"</td><td>"+(p.cob||"–")+"</td><td>"+brl2(p.premio)+"</td><td>"+(p.is?brl(p.is):"–")+'</td><td class="left"><span class="badge '+b+'">'+esc(p.st||"—")+"</span></td><td>"+(p.aprop?brl2(p.aprop):"–")+"</td><td>"+(p.saldo?brl2(p.saldo):"–")+"</td><td>"+(p.cond||"–")+"</td><td>"+pg+"/"+p.parcelas.length+"</td><td>"+(p.rest?brl2(p.rest):"–")+"</td><td>"+fmtD(p.canc)+'</td><td class="left">'+esc(p.projuris||"")+'</td><td class="left">'+esc(p.fluig||"")+"</td><td>"+((p.ajustes||[]).length?'<span class="badge good" title="'+esc((p.ajustes||[]).map(function(x){return compLbl(x.comp)+": "+brl2(x.valor)}).join(" | "))+'">'+(p.ajustes||[]).length+" lanç.</span>":"–")+'</td><td class="left trunc" title="'+esc(p.obs)+'">'+esc(p.obs)+'</td><td><button class="btn sm" data-ed="'+p.id+'">Editar</button> <button class="btn sm danger" data-del="'+p.id+'">Excluir</button></td></tr>'});
-  if(lst.length)h+='<tr class="tot"><td colspan="14">Total ('+num(lst.length)+" linhas)</td><td>"+brl2(tot)+'</td><td colspan="13"></td></tr>';
+    h+="<tr><td>"+(i+1)+'</td><td class="left">'+(p.ativa?"Apólice Ativa":"")+'</td><td class="left">'+esc(p.emp)+'</td><td class="left">'+esc(p.bu)+'</td><td class="left">'+esc(p.cnpj)+'</td><td class="left">'+esc(p.seg)+'</td><td class="left">'+esc(p.ap||"—")+'</td><td class="left">'+esc(p.cor)+'</td><td class="left">'+esc(p.cc)+'</td><td class="left">'+esc(p.ramo)+'</td><td class="left trunc" title="'+esc(p.ts)+'">'+esc(p.ts)+"</td><td>"+fmtD(p.ini)+"</td><td>"+fmtD(p.fim)+"</td><td>"+(p.cob||"–")+"</td><td>"+brl2(p.premio)+"</td><td>"+(p.is?brl(p.is):"–")+'</td><td class="left"><span class="badge '+b+'">'+esc(p.st||"—")+"</span></td><td>"+(p.aprop?brl2(p.aprop):"–")+"</td><td>"+(function(v){return v?brl2(v):"–"})(saldoAtual(p))+"</td><td>"+(p.cond||"–")+"</td><td>"+pg+"/"+p.parcelas.length+"</td><td>"+(p.rest?brl2(p.rest):"–")+"</td><td>"+fmtD(p.canc)+'</td><td class="left">'+esc(p.projuris||"")+'</td><td class="left">'+esc(p.fluig||"")+'</td><td class="left">'+esc(p.certidao||"")+'</td><td class="left">'+esc(p.contabil||"")+"</td><td>"+((p.ajustes||[]).length?'<span class="badge good" title="'+esc((p.ajustes||[]).map(function(x){return compLbl(x.comp)+": "+brl2(x.valor)}).join(" | "))+'">'+(p.ajustes||[]).length+" lanç.</span>":"–")+'</td><td class="left trunc" title="'+esc(p.obs)+'">'+esc(p.obs)+'</td><td><button class="btn sm" data-ed="'+p.id+'">Editar</button> <button class="btn sm danger" data-del="'+p.id+'">Excluir</button></td></tr>'});
+  if(lst.length)h+='<tr class="tot"><td colspan="14">Total ('+num(lst.length)+" linhas)</td><td>"+brl2(tot)+'</td><td colspan="15"></td></tr>';
   $("tbApol").innerHTML=h+"</tbody>";renderDup();
   $("qtApol").innerHTML=num(lst.length)+" de "+num(S.base.apolices.length)+" linhas da base (mesmas linhas da planilha + incluídas no painel) · prêmio "+brl(tot)+' · <span class="mu">os indicadores do Painel continuam usando só as apólices ativas</span>';
 }
@@ -848,8 +882,8 @@ var CAMPOS=[
  ["seg","Seguradora","list:dlSeg",1],["cor","Corretora","list:dlCor"],["cc","Centro de custo","text"],["ramo","Ramo","list:dlRamo",1],
  ["ts","Tipo de seguro / descrição","text"],["ini","Início de vigência","date",1],["fim","Fim de vigência","date",1],["cob","Cobertura (meses)","number"],
  ["premio","Prêmio total (R$)","number",1],["is","Importância segurada (R$)","number"],["st","Status","sel"],["cond","Condição de pagamento (nº parcelas)","number"],
- ["aprop","Apropriação mensal (R$)","number"],["saldo","Saldo a apropriar (R$)","number"],["apropDe","Apropriar a partir de (competência)","month"],
- ["canc","Data de cancelamento","date"],["rest","Restituição (R$)","number"],["projuris","Projuris (nº da requisição)","text"],["fluig","Fluig (nº do Fluig)","text"],["obs","Observações","text"]
+ ["aprop","Apropriação mensal (R$)","number"],["apropDe","Apropriar a partir de (competência)","month"],["saldoAuto","Saldo a apropriar (automático)","ro"],
+ ["canc","Data de cancelamento","date"],["rest","Restituição (R$)","number"],["projuris","Projuris (nº da requisição)","text"],["fluig","Fluig (nº do Fluig)","text"],["certidao","Certidão","text"],["contabil","Contábil","list:dlCont"],["obs","Observações","text"]
 ];
 var EDIT=null;
 function abrirApolice(p){
@@ -858,32 +892,47 @@ function abrirApolice(p){
   $("dlgCampos").innerHTML='<label class="chk"><input type="checkbox" name="ativa" '+(EDIT.ativa?"checked":"")+'> Apólice ativa (conta nos indicadores)</label>'+CAMPOS.map(function(f){
     var v=EDIT[f[0]];v=v==null?"":v;var req=f[3]?" required":"";
     if(f[2]==="sel")return "<label>"+f[1]+'<select name="'+f[0]+'">'+STATUS_OPC.concat(STATUS_OPC.indexOf(v)<0&&v?[v]:[]).map(function(o){return "<option"+(o===v?" selected":"")+">"+esc(o)+"</option>"}).join("")+"</select></label>";
+    if(f[2]==="ro")return "<label>"+f[1]+'<input id="fSaldoAuto" readonly tabindex="-1" style="background:var(--bg2,#f1f3f9);font-weight:600"><span class="mu" id="fSaldoInfo" style="font-size:11px;font-weight:400"></span></label>';
     if(f[2].indexOf("list:")===0)return "<label>"+f[1]+'<input name="'+f[0]+'" list="'+f[2].slice(5)+'" value="'+esc(v)+'"'+req+"></label>";
     return "<label>"+f[1]+'<input name="'+f[0]+'" type="'+f[2]+'"'+(f[2]==="number"?' step="any"':"")+' value="'+esc(v)+'"'+req+"></label>";
   }).join("")+(novo?"":'<div class="meta mu">Criada por '+esc(p.criadoPor||"—")+" em "+(p.criadoEm?new Date(p.criadoEm).toLocaleString("pt-BR"):"—")+" · última alteração: "+esc(p.atualizadoPor||"—")+" em "+(p.atualizadoEm?new Date(p.atualizadoEm).toLocaleString("pt-BR"):"—")+(p.origem?" · origem: "+esc(p.origem):"")+"</div>");
-  $("dlgAviso").textContent="";$("btnExcluir").hidden=novo;renderParcelasEdit();renderManuaisEdit();$("dlg").showModal();
+  $("dlgAviso").textContent="";$("btnExcluir").hidden=novo;renderParcelasEdit();renderManuaisEdit();atualizaSaldoAuto();$("dlg").showModal();
 }
 function lerForm(){var fd=new FormData($("dlgForm")),o={};fd.forEach(function(v,k){o[k]=v});o.ativa=!!$("dlgForm").querySelector('[name=ativa]').checked;
-  ["cob","premio","is","cond","aprop","saldo","rest"].forEach(function(k){o[k]=r2(xNum(String(o[k]||"").replace(",",".")))});
+  ["cob","premio","is","cond","aprop","rest"].forEach(function(k){o[k]=r2(xNum(String(o[k]||"").replace(",",".")))});
   o.emp=String(o.emp||"").trim().toUpperCase();o.seg=String(o.seg||"").trim().toUpperCase();o.ramo=ramoN(o.ramo);return o}
+function apropFechada(base,id){var t=0,u=null;if(id)base.fechamentos.forEach(function(f){f.linhas.forEach(function(l){if(l.id===id&&l.aprop){t+=l.aprop;u=f.comp}})});return {t:r2(t),ult:u}}
+function saldoAutomatico(p){return !p.id||p.origem==="painel"} // apólices do painel: saldo = prêmio − apropriações já fechadas
+function saldoBase(o){ // saldo no início do 1º mês em aberto + última competência apropriada, a partir dos dados do formulário
+  if(saldoAutomatico(EDIT)){var fz=apropFechada(S.base,EDIT.id);return {saldo:r2(Math.max(0,(o.premio||0)-fz.t)),ult:fz.ult}}
+  return {saldo:r2(Math.max(0,(EDIT.saldo||0)+((o.premio||0)-(EDIT.premio||0)))),ult:EDIT.ultComp}}
+function pForm(){var f=$("dlgForm"),o=lerForm(),sb=saldoBase(o);return Object.assign({},EDIT,{premio:o.premio,aprop:o.aprop,saldo:sb.saldo,ultComp:sb.ult,apropDe:f.apropDe.value||EDIT.apropDe||compDe(o.ini),st:f.st.value,ajustes:(EDIT.ajustes||[])})}
+function atualizaSaldoAuto(){var el=$("fSaldoAuto");if(!el)return;var cur=comp(CUR_Y,CUR_M);
+  try{var p=pForm(),s=saldoPrevisto(compAdd(cur,1)),tm=(p.ajustes||[]).reduce(function(t,x){return t+(+x.valor||0)},0);el.value=brl2(s);
+    $("fSaldoInfo").textContent="Prêmio "+brl2(p.premio||0)+" − apropriado até "+compLbl(cur)+" (a partir de "+(p.apropDe?compLbl(p.apropDe):"—")+(tm?", com "+brl2(tm)+" de apropriação manual":"")+")"}catch(e){el.value=""}}
 $("dlgForm").addEventListener("input",function(e){
-  var n=e.target.name,f=$("dlgForm");if(["premio","cob","ini","fim"].indexOf(n)<0)return;
-  var pr=xNum(f.premio.value),cob=xNum(f.cob.value);
-  if(!cob&&f.ini.value&&f.fim.value){cob=Math.max(1,compDiff(compDe(f.ini.value),compDe(f.fim.value)));f.cob.value=cob}
-  if(EDIT&&!EDIT.id&&pr&&cob){f.aprop.value=r2(pr/cob);f.saldo.value=pr;if(f.ini.value&&!f.apropDe.value)f.apropDe.value=compDe(f.ini.value)}
-  if(EDIT&&EDIT.id&&n==="premio"&&pr){var d=r2(pr-(EDIT.premio||0)),ab=primeiraAberta(S.base),fimC=compDe(f.fim.value)||ab,rest=Math.max(1,compDiff(ab,fimC));
-    var s=r2(Math.max(0,(EDIT.saldo||0)+d));f.saldo.value=s;f.aprop.value=r2(s/rest);
-    $("dlgAviso").textContent="Prêmio alterado em "+brl2(d)+": saldo a apropriar recalculado para "+brl2(s)+" e apropriação mensal para "+brl2(s/rest)+" ("+rest+" meses restantes a partir de "+compLbl(ab)+"). Ajuste se precisar.";}
+  var n=e.target.name,f=$("dlgForm");if(["premio","cob","ini","fim","apropDe","aprop","st"].indexOf(n)<0)return;
+  if(n==="ini"&&f.ini.value&&(!EDIT.id||!f.apropDe.value||f.apropDe.value===compDe(EDIT.ini)||saldoAutomatico(EDIT)&&!apropFechada(S.base,EDIT.id).t))f.apropDe.value=compDe(f.ini.value);
+  if(["premio","cob","ini","fim"].indexOf(n)>=0){
+    var pr=xNum(f.premio.value),cob=xNum(f.cob.value);
+    if((!cob||n==="ini"||n==="fim")&&f.ini.value&&f.fim.value&&n!=="cob"){cob=Math.max(1,compDiff(compDe(f.ini.value),compDe(f.fim.value)));f.cob.value=cob}
+    if(saldoAutomatico(EDIT)&&pr&&cob){var fz=apropFechada(S.base,EDIT.id);
+      if(!fz.t)f.aprop.value=r2(pr/cob);
+      else{var ab=primeiraAberta(S.base),fimC=compDe(f.fim.value)||ab,rs=Math.max(1,compDiff(ab,fimC));f.aprop.value=r2(Math.max(0,pr-fz.t)/rs)}}
+    else if(EDIT.id&&n==="premio"&&pr){var d=r2(pr-(EDIT.premio||0)),ab2=primeiraAberta(S.base),fimC2=compDe(f.fim.value)||ab2,rest=Math.max(1,compDiff(ab2,fimC2));
+      var s0=r2(Math.max(0,(EDIT.saldo||0)+d));f.aprop.value=r2(s0/rest);
+      $("dlgAviso").textContent="Prêmio alterado em "+brl2(d)+": saldo a apropriar ajustado na mesma diferença e apropriação mensal recalculada para "+brl2(s0/rest)+" ("+rest+" meses restantes a partir de "+compLbl(ab2)+"). Ajuste se precisar.";}}
+  atualizaSaldoAuto();
 });
 function saldoPrevisto(ateComp){ // saldo projetado da apólice em edição até a competência (sem os manuais dessa competência)
-  var f=$("dlgForm"),p=Object.assign({},EDIT,{aprop:xNum(f.aprop.value),saldo:xNum(f.saldo.value),apropDe:f.apropDe.value||EDIT.apropDe,st:f.st.value,ajustes:(EDIT.ajustes||[])});
+  var p=pForm();
   var de=primeiraAberta(S.base),s=p.saldo||0,u=p.ultComp;for(var c=de;c<ateComp;c=compAdd(c,1)){var r=apropriaApolice(p,c,s,u);s=r.saldo;u=r.ult}return r2(s)}
 function renderManuaisEdit(){
   var ab=primeiraAberta(S.base),ls=(EDIT.ajustes||[]).slice().sort(function(a,b){return a.comp.localeCompare(b.comp)});
   $("mnLista").innerHTML=ls.length?'<table><thead><tr><th class="left">Competência</th><th>Valor</th><th class="left">Tipo</th><th class="left">Observação</th><th class="left">Lançado por</th><th></th></tr></thead><tbody>'+ls.map(function(x){var fech=x.comp<ab;
     return '<tr><td class="left">'+compLbl(x.comp)+(fech?' <span class="badge neutral">fechado</span>':"")+"</td><td>"+brl2(x.valor)+'</td><td class="left">'+(x.tipo==="adic"?"Soma à automática":"Substitui a automática")+'</td><td class="left">'+esc(x.obs||"")+'</td><td class="left">'+esc(x.por||"")+'</td><td>'+(fech?"":'<button type="button" class="btn sm danger" data-rmaj="'+x.id+'">✕</button>')+"</td></tr>"}).join("")+"</tbody></table>":'<div class="mu">Nenhuma apropriação manual. Sem lançamento, o mês usa a apropriação mensal automática.</div>';
   if(!$("mnComp").value||$("mnComp").value<ab)$("mnComp").value=ab;
-  $("mnComp").min=ab;atualizaSaldoMn();
+  $("mnComp").min=ab;atualizaSaldoMn();atualizaSaldoAuto();
 }
 function atualizaSaldoMn(){var c=$("mnComp").value;if(!c){$("mnSaldo").textContent="";return}
   try{var s=saldoPrevisto(c);$("mnSaldo").textContent="Saldo a apropriar antes de "+compLbl(c)+": "+brl2(s)}catch(e){$("mnSaldo").textContent=""}}
@@ -901,31 +950,34 @@ $("mnAdd").onclick=function(){var c=$("mnComp").value,v=r2(xNum(String($("mnValo
 $("mnLista").addEventListener("click",function(e){var id=e.target.dataset.rmaj;if(!id)return;EDIT.ajustes=EDIT.ajustes.filter(function(x){return x.id!==id});renderManuaisEdit()});
 function renderParcelasEdit(){
   var ps=EDIT.parcelas.slice().sort(function(a,b){return a.comp.localeCompare(b.comp)});
-  $("parcLista").innerHTML=ps.length?ps.map(function(x){return '<div class="prow" data-id="'+x.id+'"><input type="month" value="'+x.comp+'" data-k="comp"><input type="number" step="any" value="'+x.valor+'" data-k="valor"><label class="chk"><input type="checkbox" data-k="pago" '+(x.pago?"checked":"")+'> pago</label><input type="date" value="'+(x.dataPg||"")+'" data-k="dataPg" title="Data do pagamento"><button type="button" class="btn sm danger" data-rm="'+x.id+'">✕</button></div>'}).join(""):'<div class="mu">Nenhuma parcela. Use “Gerar parcelas”.</div>';
+  $("parcLista").innerHTML=ps.length?'<div class="prow phd"><span>Competência</span><span>Valor (R$)</span><span>Vencimento</span><span>Pagar em</span><span></span><span>Data do pagamento</span><span></span></div>'+ps.map(function(x){var pe=pagarEm(x);return '<div class="prow" data-id="'+x.id+'"><input type="month" value="'+x.comp+'" data-k="comp"><input type="number" step="any" value="'+x.valor+'" data-k="valor"><input type="date" value="'+(x.venc||"")+'" data-k="venc" title="Vencimento do boleto"><span class="pgem'+(!x.pago&&pe&&pe<isoHoje()?" atr":"")+'" title="10 dias antes do vencimento">'+(pe?fmtD(pe):"–")+'</span><label class="chk"><input type="checkbox" data-k="pago" '+(x.pago?"checked":"")+'> pago</label><input type="date" value="'+(x.dataPg||"")+'" data-k="dataPg" title="Data em que foi pago"><button type="button" class="btn sm danger" data-rm="'+x.id+'">✕</button></div>'}).join(""):'<div class="mu">Nenhuma parcela. Use “Gerar parcelas” ou “+ Parcela”'+(EDIT&&!EDIT.id?' — <b>obrigatório ao menos uma parcela para incluir a apólice</b>':"")+'.</div>';
   var tot=ps.reduce(function(t,x){return t+(+x.valor||0)},0);$("parcTot").textContent=ps.length+" parcelas · "+brl2(tot)+" · pagas "+brl2(ps.filter(function(x){return x.pago}).reduce(function(t,x){return t+(+x.valor||0)},0));
 }
 $("parcLista").addEventListener("change",function(e){var row=e.target.closest(".prow");if(!row)return;var x=EDIT.parcelas.find(function(p){return p.id===row.dataset.id});var k=e.target.dataset.k;
-  x[k]=k==="pago"?e.target.checked:k==="valor"?r2(xNum(e.target.value)):e.target.value;if(k==="pago"&&x.pago&&!x.dataPg){x.dataPg=HOJE.toISOString().slice(0,10)}renderParcelasEdit()});
+  x[k]=k==="pago"?e.target.checked:k==="valor"?r2(xNum(e.target.value)):e.target.value;if(k==="pago"&&x.pago&&!x.dataPg){x.dataPg=isoHoje()}if(k==="pago"&&!x.pago)x.dataPg="";renderParcelasEdit()});
 $("parcLista").addEventListener("click",function(e){var id=e.target.dataset.rm;if(!id)return;EDIT.parcelas=EDIT.parcelas.filter(function(x){return x.id!==id});renderParcelasEdit()});
-$("btnAddParc").onclick=function(){var last=EDIT.parcelas.map(function(x){return x.comp}).sort().pop();EDIT.parcelas.push({id:uid(),comp:last?compAdd(last,1):comp(CUR_Y,CUR_M),valor:0,pago:false,dataPg:""});renderParcelasEdit()};
+$("btnAddParc").onclick=function(){var ps=EDIT.parcelas.slice().sort(function(a,b){return a.comp.localeCompare(b.comp)}),u=ps[ps.length-1];
+  EDIT.parcelas.push({id:uid(),comp:u?compAdd(u.comp,1):comp(CUR_Y,CUR_M),valor:u?u.valor:0,venc:u&&u.venc?addMeses(u.venc,1):($("venc1").value||""),pago:false,dataPg:""});renderParcelasEdit()};
 $("btnGerarParc").onclick=function(){var o=lerForm(),n=Math.max(1,o.cond||1),c0=$("parc1").value||compDe(o.ini)||comp(CUR_Y,CUR_M);
   if(!o.premio){alert("Informe o prêmio total.");return}
   if(EDIT.parcelas.some(function(x){return !x.pago})&&!confirm("Substituir as parcelas em aberto?"))return;
   var pagas=EDIT.parcelas.filter(function(x){return x.pago}),resto=r2(o.premio-pagas.reduce(function(t,x){return t+x.valor},0)),base=r2(resto/n);
-  EDIT.parcelas=pagas;for(var k=0;k<n;k++)EDIT.parcelas.push({id:uid(),comp:compAdd(c0,k),valor:k===n-1?r2(resto-base*(n-1)):base,pago:false,dataPg:""});renderParcelasEdit()};
+  var v1=$("venc1").value;EDIT.parcelas=pagas;for(var k=0;k<n;k++)EDIT.parcelas.push({id:uid(),comp:compAdd(c0,k),valor:k===n-1?r2(resto-base*(n-1)):base,venc:v1?addMeses(v1,k):"",pago:false,dataPg:""});renderParcelasEdit()};
 $("dlgForm").addEventListener("submit",async function(e){
   e.preventDefault();var o=lerForm(),id=EDIT.id,parc=EDIT.parcelas,aj=(EDIT.ajustes||[]).slice(),quem=Store.usuario(),agora=new Date().toISOString();
   if(o.fim&&o.ini&&o.fim<o.ini){alert("Fim de vigência anterior ao início.");return}
   var avisos=[];
-  if(!parc.length&&o.premio>0){var n=Math.max(1,o.cond||1),c0=$("parc1").value||compDe(o.ini)||comp(CUR_Y,CUR_M),b=r2(o.premio/n);parc=[];
-    for(var k=0;k<n;k++)parc.push({id:uid(),comp:compAdd(c0,k),valor:k===n-1?r2(o.premio-b*(n-1)):b,pago:false,dataPg:""});avisos.push(n+" parcela(s) gerada(s) a partir de "+compLbl(c0))}
-  if(!id&&o.premio>0&&!o.aprop){var cb=o.cob||Math.max(1,compDiff(compDe(o.ini),compDe(o.fim)));o.aprop=r2(o.premio/cb);o.saldo=o.premio;o.cob=o.cob||cb}
-  var ab=primeiraAberta(S.base),de=o.apropDe||compDe(o.ini);if(id&&S.base.fechamentos.length){var ant=EDIT;if(ant&&(r2(ant.aprop||0)!==r2(o.aprop||0)||r2(ant.saldo||0)!==r2(o.saldo||0)||r2(ant.premio||0)!==r2(o.premio||0)))avisos.push("A alteração de apropriação vale a partir de "+compLbl(ab)+", que é o primeiro mês em aberto. Meses fechados não mudam; para corrigir um mês fechado, reabra o fechamento.")}if(!id&&de&&de<ab)avisos.push("Início em "+compLbl(de)+", que já está fechado: a apropriação desse período entra como retroativa em "+compLbl(ab)+". Para contar no próprio mês, reabra o fechamento.");
+  if(!id&&!parc.some(function(x){return Math.abs(+x.valor||0)>0})){alert("Cadastre pelo menos uma parcela de pagamento (com valor) para incluir a apólice.\n\nUse “Gerar parcelas pela condição de pagamento” ou “+ Parcela”.");$("parcLista").scrollIntoView({block:"center"});return}
+  if(!id&&o.premio>0&&!o.aprop){var cb=o.cob||Math.max(1,compDiff(compDe(o.ini),compDe(o.fim)));o.aprop=r2(o.premio/cb);o.cob=o.cob||cb}
+  if(!o.apropDe)o.apropDe=EDIT.apropDe||compDe(o.ini)||S.base.cutover;
+  var sb=saldoBase(o);if(!id||sb.saldo!==r2(EDIT.saldo||0)||sb.ult!==(EDIT.ultComp||null)){o.saldo=sb.saldo;o.ultComp=sb.ult}
+  if(/FINALIZ/.test(o.st)&&!/FINALIZ/.test(EDIT.st||"")){o.finalComp=null;o.finalAuto=false}
+  var ab=primeiraAberta(S.base),de=o.apropDe||compDe(o.ini);if(id&&S.base.fechamentos.length){var ant=EDIT;if(ant&&(r2(ant.aprop||0)!==r2(o.aprop||0)||(o.saldo!=null&&r2(ant.saldo||0)!==r2(o.saldo))||r2(ant.premio||0)!==r2(o.premio||0)))avisos.push("A alteração de apropriação vale a partir de "+compLbl(ab)+", que é o primeiro mês em aberto. Meses fechados não mudam; para corrigir um mês fechado, reabra o fechamento.")}if(!id&&de&&de<ab)avisos.push("Início em "+compLbl(de)+", que já está fechado: a apropriação desse período entra como retroativa em "+compLbl(ab)+". Para contar no próprio mês, reabra o fechamento.");
   $("dlg").close();
   await operar(id?"Apólice "+(o.ap||"")+" alterada":"Apólice "+(o.ap||"")+" incluída",function(base){
     if(id){var p=base.apolices.find(function(x){return x.id===id});if(!p){alert("Esta apólice foi excluída por outra pessoa.");return false}
       Object.assign(p,o,{parcelas:parc,ajustes:aj,atualizadoPor:quem,atualizadoEm:agora});if(!p.apropDe)p.apropDe=compDe(p.ini)||base.cutover}
-    else base.apolices.push(Object.assign({id:uid(),ajustes:aj,ultComp:null,origem:"painel",criadoPor:quem,criadoEm:agora,atualizadoPor:quem,atualizadoEm:agora},o,{apropDe:o.apropDe||compDe(o.ini)||base.cutover,parcelas:parc}));
+    else base.apolices.push(Object.assign({id:uid(),ajustes:aj,origem:"painel",criadoPor:quem,criadoEm:agora,atualizadoPor:quem,atualizadoEm:agora},o,{apropDe:o.apropDe||compDe(o.ini)||base.cutover,parcelas:parc}));
   });
   if(avisos.length)setTimeout(function(){alert(avisos.join("\n\n"))},300);
 });
@@ -935,17 +987,30 @@ $("btnCancelar").onclick=function(){$("dlg").close()};
 $("btnNovaApol").onclick=function(){abrirApolice(null)};
 
 /* ================= aba Pagamentos ================= */
+function isoHoje(){var d=HOJE;return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function isoAdd(iso,dias){var d=pd(iso);if(!d)return "";d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+dias);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addMeses(iso,k){var d=pd(iso);if(!d)return "";var y=d.getFullYear(),m=d.getMonth()+k,dia=d.getDate(),ult=new Date(y,m+1,0).getDate();d=new Date(y,m,Math.min(dia,ult));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+var DIAS_ANTES=10;
+function pagarEm(x){return x&&x.venc?isoAdd(x.venc,-DIAS_ANTES):""}
+function situacaoParc(x){if(x.pago)return '<span class="badge good">✓ Pago</span>';var pe=pagarEm(x),h=isoHoje();
+  if(!pe)return '<span class="badge warn">A pagar</span>';if(pe<h)return '<span class="badge crit">● Atrasado (pagar em '+fmtD(pe)+')</span>';
+  if(pe<=isoAdd(h,DIAS_ANTES))return '<span class="badge warn">▲ Pagar até '+fmtD(pe)+'</span>';return '<span class="badge neutral">Programado '+fmtD(pe)+'</span>'}
 function renderPagamentos(){
-  var c=$("pComp").value||comp(CUR_Y,CUR_M),F=filtro(),so=$("pSo").value,lst=[];
-  S.base.apolices.filter(F).forEach(function(p){p.parcelas.forEach(function(x){if(x.comp===c&&(so==="todas"||(so==="abertas"&&!x.pago)||(so==="pagas"&&x.pago)))lst.push({p:p,x:x})})});
+  var c=$("pComp").value||comp(CUR_Y,CUR_M),F=filtro(),so=$("pSo").value,lst=[],h0=isoHoje(),lim=isoAdd(h0,DIAS_ANTES);
+  S.base.apolices.filter(F).forEach(function(p){p.parcelas.forEach(function(x){
+    if(so==="prox"){var pe=pagarEm(x);if(!x.pago&&(pe?pe<=lim:x.comp<=c)&&x.comp>=S.base.cutover)lst.push({p:p,x:x});return}
+    if(x.comp===c&&(so==="todas"||(so==="abertas"&&!x.pago)||(so==="pagas"&&x.pago)))lst.push({p:p,x:x})})});
   // vencidas em aberto de meses anteriores
-  var atras=[];S.base.apolices.filter(F).forEach(function(p){p.parcelas.forEach(function(x){if(!x.pago&&x.comp<comp(CUR_Y,CUR_M)&&x.comp>=S.base.cutover)atras.push({p:p,x:x})})});
-  lst.sort(function(a,b){return a.p.seg.localeCompare(b.p.seg)});
+  var atras=[],prox=[];S.base.apolices.filter(F).forEach(function(p){p.parcelas.forEach(function(x){if(x.pago||x.comp<S.base.cutover)return;var pe=pagarEm(x);if(pe?pe<h0:x.comp<comp(CUR_Y,CUR_M))atras.push({p:p,x:x});else if(pe&&pe<=lim)prox.push({p:p,x:x})})});
+  lst.sort(function(a,b){return (pagarEm(a.x)||a.x.comp+"-99").localeCompare(pagarEm(b.x)||b.x.comp+"-99")||a.p.seg.localeCompare(b.p.seg)});
   var tot=lst.reduce(function(t,r){return t+r.x.valor},0),pg=lst.filter(function(r){return r.x.pago}).reduce(function(t,r){return t+r.x.valor},0);
-  $("pResumo").innerHTML="<b>"+compLbl(c)+"</b> · "+lst.length+" parcelas · total "+brl2(tot)+" · pagas "+brl2(pg)+" · em aberto <b>"+brl2(tot-pg)+"</b>"+(atras.length?' · <span class="badge crit">● '+atras.length+" parcelas de meses anteriores em aberto ("+brl(atras.reduce(function(t,r){return t+r.x.valor},0))+")</span>":"");
-  var h='<thead><tr><th><input type="checkbox" id="pTodos" title="Selecionar todas"></th><th>Nº apólice</th><th class="left">Empresa</th><th class="left">Ramo</th><th class="left">Seguradora</th><th class="left">Corretora</th><th>Valor</th><th class="left">Situação</th><th>Data pgto</th></tr></thead><tbody>';
-  if(!lst.length)h+='<tr><td colspan="9" class="left mu">Nenhuma parcela nesta competência.</td></tr>';
-  lst.forEach(function(r){h+='<tr><td><input type="checkbox" class="pSel" data-p="'+r.p.id+'" data-x="'+r.x.id+'"></td><td>'+esc(r.p.ap)+'</td><td class="left">'+esc(r.p.emp)+'</td><td class="left">'+esc(r.p.ramo)+'</td><td class="left">'+esc(r.p.seg)+'</td><td class="left">'+esc(r.p.cor)+"</td><td>"+brl2(r.x.valor)+'</td><td class="left">'+(r.x.pago?'<span class="badge good">✓ Pago</span>':'<span class="badge warn">A pagar</span>')+"</td><td>"+(r.x.dataPg?fmtD(r.x.dataPg):"–")+"</td></tr>"});
+  $("pResumo").innerHTML=(so==="prox"?"<b>A pagar até "+fmtD(lim)+"</b> (atrasadas + próximos "+DIAS_ANTES+" dias)":"<b>"+compLbl(c)+"</b>")+" · "+lst.length+" parcelas · total "+brl2(tot)+" · pagas "+brl2(pg)+" · em aberto <b>"+brl2(tot-pg)+"</b>"+
+    (prox.length?' · <span class="badge warn">▲ '+prox.length+" a pagar nos próximos "+DIAS_ANTES+" dias ("+brl(prox.reduce(function(t,r){return t+r.x.valor},0))+")</span>":"")+
+    (atras.length?' · <span class="badge crit">● '+atras.length+" atrasadas em aberto ("+brl(atras.reduce(function(t,r){return t+r.x.valor},0))+")</span>":"")+
+    '<div class="mu" style="margin-top:4px">Regra: pagamento '+DIAS_ANTES+" dias antes do vencimento.</div>";
+  var h='<thead><tr><th><input type="checkbox" id="pTodos" title="Selecionar todas"></th><th>Competência</th><th>Nº apólice</th><th class="left">Empresa</th><th class="left">Ramo</th><th class="left">Seguradora</th><th class="left">Corretora</th><th>Valor</th><th>Vencimento</th><th>Pagar em</th><th class="left">Situação</th><th>Data pgto</th></tr></thead><tbody>';
+  if(!lst.length)h+='<tr><td colspan="12" class="left mu">Nenhuma parcela'+(so==="prox"?" a pagar no período.":" nesta competência.")+'</td></tr>';
+  lst.forEach(function(r){var pe=pagarEm(r.x);h+='<tr><td><input type="checkbox" class="pSel" data-p="'+r.p.id+'" data-x="'+r.x.id+'"></td><td>'+compLbl(r.x.comp)+'</td><td>'+esc(r.p.ap)+'</td><td class="left">'+esc(r.p.emp)+'</td><td class="left">'+esc(r.p.ramo)+'</td><td class="left">'+esc(r.p.seg)+'</td><td class="left">'+esc(r.p.cor)+"</td><td>"+brl2(r.x.valor)+"</td><td>"+(r.x.venc?fmtD(r.x.venc):"–")+"</td><td><b>"+(pe?fmtD(pe):"–")+'</b></td><td class="left">'+situacaoParc(r.x)+"</td><td>"+(r.x.dataPg?fmtD(r.x.dataPg):"–")+"</td></tr>"});
   $("tbPag").innerHTML=h+"</tbody>";
   $("pTodos")&&($("pTodos").onchange=function(e){document.querySelectorAll(".pSel").forEach(function(b){b.checked=e.target.checked})});
 }
@@ -1031,12 +1096,12 @@ function exportarExcel(comps){
   var wb=XLSX.utils.book_new();
   comps.forEach(function(c){
     var a=abaDe(c),ano=+c.slice(0,4),porId={};S.base.apolices.forEach(function(p){porId[p.id]=p});
-    var hdr=["TIPO","EMPRESA","BU","CNPJ","SEGURADORA","Nº APÓLICE","CORRETORA","CENTRO CUSTO","RAMO","TIPO SEGURO","INI VIG","FIM VIG","COBERTURA","PRÊMIO TOTAL","IMPORTÂNCIA SEGURADA (IS)","Status","APROPRIAÇÃO","ACUMULADO A APROP","CONDIÇÃO DE PGTO"].concat(MESES_N.map(function(m){return m.toUpperCase().replace("MARCO","MARÇO")})).concat(MESES_N.map(function(m){return m.toUpperCase().replace("MARCO","MARÇO")})).concat(["RESTITUIÇÃO","DATA CANCELAMENTO","PROJURIS","FLUIG","APROPRIAÇÃO MANUAL","OBS"]);
+    var hdr=["TIPO","EMPRESA","BU","CNPJ","SEGURADORA","Nº APÓLICE","CORRETORA","CENTRO CUSTO","RAMO","TIPO SEGURO","INI VIG","FIM VIG","COBERTURA","PRÊMIO TOTAL","IMPORTÂNCIA SEGURADA (IS)","Status","APROPRIAÇÃO","ACUMULADO A APROP","CONDIÇÃO DE PGTO"].concat(MESES_N.map(function(m){return m.toUpperCase().replace("MARCO","MARÇO")})).concat(MESES_N.map(function(m){return m.toUpperCase().replace("MARCO","MARÇO")})).concat(["RESTITUIÇÃO","DATA CANCELAMENTO","PROJURIS","FLUIG","CERTIDÃO","CONTÁBIL","APROPRIAÇÃO MANUAL","OBS"]);
     var rows=[hdr];
     a.linhas.forEach(function(l){var p=porId[l.id],pg=Array(12).fill(0);
       var px=Array(12).fill(0);if(p)p.parcelas.forEach(function(x){var y=+x.comp.slice(0,4);if(y===ano)pg[+x.comp.slice(5,7)-1]+=x.valor;else if(y===ano+1)px[+x.comp.slice(5,7)-1]+=x.valor});else{if(l.pg)pg=l.pg.slice();if(l.px)px=l.px.slice()}
       var dt=function(s){var d=pd(s);return d?{t:"n",v:(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/DAY,z:"dd/mm/yyyy"}:""};
-      rows.push([p?(p.ativa?"Apólice Ativa":""):l.tipo,l.emp,l.bu,l.cnpj,l.seg,l.ap,l.cor,l.cc,l.ramo,l.ts,dt(l.ini),dt(l.fim),l.cob||"",l.premio,l.is||"",l.st,l.aprop||"",l.acum||"",l.cond||""].concat(pg.map(function(v){return v||""})).concat(px.map(function(v){return v||""})).concat([l.rest||"",dt(l.canc),(p?p.projuris:l.projuris)||"",(p?p.fluig:l.fluig)||"",(p&&(p.ajustes||[]).some(function(x){return x.comp===c}))?(p.ajustes||[]).filter(function(x){return x.comp===c}).reduce(function(t,x){return t+(+x.valor||0)},0):"",l.obs||""]))});
+      rows.push([p?(p.ativa?"Apólice Ativa":""):l.tipo,l.emp,l.bu,l.cnpj,l.seg,l.ap,l.cor,l.cc,l.ramo,l.ts,dt(l.ini),dt(l.fim),l.cob||"",l.premio,l.is||"",l.st,l.aprop||"",l.acum||"",l.cond||""].concat(pg.map(function(v){return v||""})).concat(px.map(function(v){return v||""})).concat([l.rest||"",dt(l.canc),(p?p.projuris:l.projuris)||"",(p?p.fluig:l.fluig)||"",(p?p.certidao:l.certidao)||"",(p?p.contabil:l.contabil)||"",(p&&(p.ajustes||[]).some(function(x){return x.comp===c}))?(p.ajustes||[]).filter(function(x){return x.comp===c}).reduce(function(t,x){return t+(+x.valor||0)},0):"",l.obs||""]))});
     var ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=hdr.map(function(h,i){return {wch:i===9?40:14}});ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{c:0,r:0},e:{c:hdr.length-1,r:rows.length-1}})};
     XLSX.utils.book_append_sheet(wb,ws,MESES_L[+c.slice(5,7)-1]+(comps.length>12?" "+c.slice(2,4):""));
   });
@@ -1081,7 +1146,7 @@ function linhasDrill(){var D=DRILL[S.drill],c=calcular();S.ultimo=c;var q=norm($
   return {D:D,c:c,lst:D.lin(c).filter(function(l){return !q||norm(D.cols.map(function(x){return x[2]==="h"?"":l[x[0]]}).join(" ")).indexOf(q)>=0})}}
 function renderDetalhe(){
   var r=linhasDrill(),D=r.D,c=r.c,lst=r.lst;
-  var filtros=[["Empresa",$("fEmpresa").value],["Ramo",$("fRamo").value],["Seguradora",$("fSeg").value]].filter(function(f){return f[1]}).map(function(f){return f[0]+": "+f[1]}).join(" · ");
+  var filtros=[["Empresa",$("fEmpresa").value],["Ramo",$("fRamo").value],["Seguradora",$("fSeg").value],["Contábil",$("fCont").value]].filter(function(f){return f[1]}).map(function(f){return f[0]+": "+f[1]}).join(" · ");
   $("dTit").textContent=D.tit+" — "+MESES_L[c.mes]+"/"+c.ano;
   $("dSub").textContent="Fonte: "+c.aba.nome+(filtros?" · Filtros: "+filtros:"");
   var editavel=S.drill!=="sin"&&c.cM>=S.base.cutover;
@@ -1111,19 +1176,19 @@ $("dCsv").onclick=function(){var r=linhasDrill(),cols=r.D.cols.filter(function(x
   var b=new Blob(["﻿"+out],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=S.drill+"-"+r.c.cM+".csv";document.body.appendChild(a);a.click();a.remove()};
 
 /* ================= render / navegação ================= */
-function render(){
+function render(){atualizaContabil();
   if(!S.base||!S.hist)return;
   var ab0=primeiraAberta(S.base),fut=S.base.fechamentos.filter(function(f){return f.comp>comp(CUR_Y,CUR_M)});
   $("avisoFech").hidden=!fut.length;if(fut.length)$("avisoFech").innerHTML="⚠ "+fut.map(function(f){return compLbl(f.comp)}).join(", ")+" já está fechado antes de o mês começar. Novas apólices e correções só entram a partir de <b>"+compLbl(ab0)+"</b>. Em <b>Fechamento mensal</b>, reabra a partir do último mês fechado.";
   document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t.dataset.tab===(S.aba==="detalhe"?"painel":S.aba))});
   document.querySelectorAll(".view").forEach(function(v){v.hidden=v.id!=="v-"+S.aba});
-  $("fMesWrap").style.display=(S.aba==="painel"||S.aba==="fechamento")?"":"none";$("fGrupoWrap").style.display=S.aba==="painel"?"":"none";$("fMesLbl").textContent=S.aba==="fechamento"?"Competência":"Mês dos indicadores";
+  $("fMesWrap").style.display=(S.aba==="painel"||S.aba==="fechamento"||S.aba==="pco")?"":"none";$("fGrupoWrap").style.display=S.aba==="painel"?"":"none";$("fMesLbl").textContent=S.aba==="fechamento"?"Competência":S.aba==="pco"?"Acumulado até":"Mês dos indicadores";
   $("usuario").textContent=Store.usuario();
   if(S.aba==="painel")renderPainel();else if(S.aba==="apolices")renderApolices();else if(S.aba==="pagamentos")renderPagamentos();
-  else if(S.aba==="sinistros")renderSinistros();else if(S.aba==="fechamento")renderFechamento();else if(S.aba==="detalhe")renderDetalhe();else renderHistorico();
+  else if(S.aba==="sinistros")renderSinistros();else if(S.aba==="fechamento")renderFechamento();else if(S.aba==="detalhe")renderDetalhe();else if(S.aba==="pco")renderPco();else renderHistorico();
 }
 document.querySelectorAll(".tab").forEach(function(t){t.onclick=function(){if(t.dataset.tab==="fechamento"&&S.aba!=="fechamento"&&!S.fechMesUsado){var ab=primeiraAberta(S.base);if([].some.call($("fAno").options,function(o){return o.value===ab.slice(0,4)})){$("fAno").value=ab.slice(0,4);$("fMes").value=String(+ab.slice(5,7)-1)}S.fechMesUsado=1}S.aba=t.dataset.tab;render()}});
-["fAno","fMes","fEmpresa","fRamo","fSeg","fGrupo","aStatus","aTipo","pComp","pSo"].forEach(function(id){$(id).addEventListener("change",render)});
+["fAno","fMes","fEmpresa","fRamo","fSeg","fCont","fGrupo","aStatus","aTipo","pComp","pSo"].forEach(function(id){$(id).addEventListener("change",render)});
 $("aBusca").addEventListener("input",function(){renderApolices()});
 $("btnMesAnt").onclick=function(){var m=+$("fMes").value,y=+$("fAno").value;if(m===0){if([].some.call($("fAno").options,function(o){return +o.value===y-1})){$("fAno").value=y-1;$("fMes").value=11}}else $("fMes").value=m-1;render()};
 $("btnMesProx").onclick=function(){var m=+$("fMes").value,y=+$("fAno").value;if(m===11){if([].some.call($("fAno").options,function(o){return +o.value===y+1})){$("fAno").value=y+1;$("fMes").value=0}}else $("fMes").value=m+1;render()};
@@ -1131,6 +1196,153 @@ $("btnCsv").onclick=function(){var c=calcular(),n=function(v){return v.toFixed(2
   [["Pago",c.cx.lp],["Apropriado",c.la]].forEach(function(z){Object.keys(z[1]).sort().forEach(function(k){out+=z[0]+';"'+k.replace(/"/g,'""')+'";'+z[1][k].map(n).join(";")+";"+n(z[1][k].reduce(function(a,b){return a+b},0))+"\n"})});
   var b=new Blob(["﻿"+out],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="seguros-pago-apropriado-"+c.ano+".csv";document.body.appendChild(a);a.click();a.remove()};
 var rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,150)});
+
+
+/* ================= Orçamento (PCO) · Planejado x Real ================= */
+var PCO={ramo:"",edit:null};S.pcoCrit=S.pcoCrit||"aprop";
+var MES3=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function pcoPlan(ano){var o=S.base.orcamento;return (o&&o.anos&&o.anos[ano])||{}}
+function pcoRamos(ano){var r={},pl=pcoPlan(ano);Object.keys(pl).forEach(function(k){r[k]=1});
+  S.base.apolices.forEach(function(p){if(p.ramo)r[p.ramo]=1});if(S.hist.abas.length)S.hist.abas[S.hist.abas.length-1].linhas.forEach(function(l){if(l.ramo)r[l.ramo]=1});
+  var fr=$("fRamo").value;return Object.keys(r).filter(function(k){return !fr||k===fr}).sort()}
+function pcoMovimento(ano,crit){ // {tot:{ramo:[12]}, real:{ramo:[12]}} — tot = tudo do mês (inclui previsto), real = efetivado
+  var tot={},real={};function add(o,r,m,v){(o[r]=o[r]||Array(12).fill(0))[m]+=v}
+  if(crit==="pago"){
+    var usaBase=ano>=+S.base.cutover.slice(0,4)||S.base.apolices.some(function(p){return p.parcelas.some(function(x){return +x.comp.slice(0,4)===ano})});
+    if(usaBase)S.base.apolices.forEach(function(p){p.parcelas.forEach(function(x){if(+x.comp.slice(0,4)!==ano||!x.valor)return;var m=+x.comp.slice(5,7)-1;add(tot,p.ramo,m,x.valor);if(x.pago)add(real,p.ramo,m,x.valor)})});
+    else{var lst=S.hist.abas.filter(function(a){return a.ano===ano}),a=lst[lst.length-1];if(a)a.linhas.forEach(function(l){l.pg.forEach(function(v,m){if(v){add(tot,l.ramo,m,v);add(real,l.ramo,m,v)}})})}
+  }else{
+    for(var m=0;m<12;m++){abaDe(comp(ano,m)).linhas.forEach(function(l){if(l.aprop){add(tot,l.ramo,m,l.aprop);add(real,l.ramo,m,l.aprop)}})}
+  }
+  return {tot:tot,real:real};
+}
+function pcoCalc(ano,mes,crit){
+  var mv=pcoMovimento(ano,crit),pl=pcoPlan(ano),z=function(){return Array(12).fill(0)},linhas=[];
+  pcoRamos(ano).forEach(function(r){var P=pl[r]||z(),T=mv.tot[r]||z(),R=mv.real[r]||z();
+    var anual=P.reduce(function(t,v){return t+(+v||0)},0),planAte=0,realAte=0;for(var m=0;m<=mes;m++){planAte+=+P[m]||0;realAte+=R[m]}
+    var proj=T.reduce(function(t,v){return t+v},0);if(!anual&&!proj&&!realAte)return;
+    linhas.push({ramo:r,P:P,T:T,R:R,anual:anual,planAte:planAte,realAte:realAte,desvio:realAte-planAte,saldo:anual-realAte,proj:proj,saldoProj:anual-proj,consumo:anual?realAte/anual:NaN})});
+  var tot={ramo:"Total",P:z(),T:z(),R:z()};linhas.forEach(function(l){for(var m=0;m<12;m++){tot.P[m]+=+l.P[m]||0;tot.T[m]+=l.T[m];tot.R[m]+=l.R[m]}});
+  ["anual","planAte","realAte","desvio","saldo","proj","saldoProj"].forEach(function(k){tot[k]=linhas.reduce(function(t,l){return t+l[k]},0)});tot.consumo=tot.anual?tot.realAte/tot.anual:NaN;
+  return {linhas:linhas,tot:tot,critLbl:crit==="pago"?"Pago (caixa)":"Apropriado (competência)"};
+}
+function pcoBadge(l){if(!l.anual)return '<span class="badge neutral">Sem orçamento</span>';if(l.saldo<0)return '<span class="badge crit">● Estourado</span>';
+  if(l.saldoProj<0)return '<span class="badge warn">▲ Projeção estoura</span>';if(l.consumo>=0.9)return '<span class="badge warn">▲ Atenção</span>';return '<span class="badge good">✓ Dentro</span>'}
+function pcoBarra(v){var p=isFinite(v)?Math.max(0,Math.min(1,v)):0,c=v>1?"var(--crit)":v>=0.9?"var(--warn)":"var(--navy)";return '<div class="pcob"><i style="width:'+(p*100).toFixed(1)+'%;background:'+c+'"></i></div>'}
+
+/* --- cartões no painel --- */
+function renderPcoPainel(){
+  var ano=+$("fAno").value,mes=+$("fMes").value,c=pcoCalc(ano,mes,S.pcoCrit),com=c.linhas.filter(function(l){return l.anual});
+  $("pcoRef").textContent="Realizado por "+c.critLbl.toLowerCase()+" até "+MESES[mes]+"/"+ano;
+  if(!com.length){$("kPco").innerHTML='<div class="kpi" style="grid-column:1/-1"><div class="lbl">Orçamento '+ano+'</div><div class="det" style="font-size:13px">Nenhum orçamento cadastrado para '+ano+'. Cadastre na aba <b>Orçamento (PCO)</b>.</div></div>';return}
+  var t=c.tot;function card(l,tot){return '<div class="kpi drill pcok" data-pco="'+esc(tot?"":l.ramo)+'" role="button" tabindex="0" title="Ver Planejado x Real"'+(l.saldo<0?' style="border-top-color:var(--crit)"':"")+'><div class="lbl">'+(tot?"Total · todos os ramos":esc(l.ramo))+'</div><div class="val"'+(l.saldo<0?' style="color:var(--crit)"':"")+'>'+brl(l.saldo)+'</div><div class="det">Saldo disponível · '+pct(l.consumo,0)+" consumido</div>"+pcoBarra(l.consumo)+'<div class="det">Orçado '+brl(l.anual)+" · Real "+brl(l.realAte)+"</div><div class=\"det\">"+pcoBadge(l)+"</div></div>"}
+  $("kPco").innerHTML=card(Object.assign({},t,{anual:t.anual}),true)+com.sort(function(a,b){return a.saldo/(a.anual||1)-b.saldo/(b.anual||1)}).map(function(l){return card(l)}).join("");
+}
+$("kPco").addEventListener("click",function(e){var k=e.target.closest("[data-pco]");if(!k)return;PCO.ramo=k.dataset.pco;S.aba="pco";render();window.scrollTo(0,0)});
+$("kPco").addEventListener("keydown",function(e){if(e.key==="Enter"){var k=e.target.closest("[data-pco]");if(k)k.click()}});
+
+/* --- aba --- */
+function renderPco(){
+  var ano=+$("fAno").value,mes=+$("fMes").value;$("pcoCrit").value=S.pcoCrit;
+  if(PCO.edit&&PCO.edit.ano===ano){renderPcoEdit();$("pcoEdit").hidden=false;$("pcoView").hidden=true;return}
+  PCO.edit=null;$("pcoEdit").hidden=true;$("pcoView").hidden=false;
+  var c=pcoCalc(ano,mes,S.pcoCrit),t=c.tot,ref=MESES[mes]+"/"+ano;
+  $("pcoSub").innerHTML="Ano "+ano+" · realizado = <b>"+c.critLbl+"</b> · acumulado até <b>"+ref+"</b>"+($("fRamo").value?" · ramo "+esc($("fRamo").value):"")+" · o orçamento é por ramo (os filtros de empresa, seguradora e contábil não se aplicam aqui)";
+  $("pcoKpis").innerHTML=[kpi("Orçado no ano",brl(t.anual),"Planejado até "+ref+": "+brl(t.planAte)),
+    kpi("Realizado até "+ref,brl(t.realAte),(t.desvio>0?'<span class="badge crit">▲ '+brl(t.desvio)+" acima</span>":'<span class="badge good">▼ '+brl(-t.desvio)+" abaixo</span>")+" do planejado"),
+    kpi("Saldo disponível",'<span style="color:'+(t.saldo<0?"var(--crit)":"var(--navy)")+'">'+brl(t.saldo)+"</span>",pct(t.consumo,1)+" do orçamento consumido"+pcoBarra(t.consumo)),
+    kpi("Projeção do ano",brl(t.proj),"Saldo projetado no fim do ano: <b"+(t.saldoProj<0?' style="color:var(--crit)"':"")+">"+brl(t.saldoProj)+"</b>","Realizado + previsto (apropriação projetada ou parcelas a pagar) até dezembro.")].join("");
+  var h='<thead><tr><th class="left">Ramo</th><th>Orçado no ano</th><th>Planejado até '+MESES[mes]+'</th><th>Realizado até '+MESES[mes]+'</th><th>Desvio (R$)</th><th>Desvio (%)</th><th>Saldo disponível</th><th style="min-width:120px">Consumo</th><th>Projeção do ano</th><th>Saldo projetado</th><th class="left">Situação</th></tr></thead><tbody>';
+  if(!c.linhas.length)h+='<tr><td colspan="11" class="left mu">Nenhum orçamento nem movimento em '+ano+'. Clique em “Editar planejado” ou “Importar Excel”.</td></tr>';
+  function row(l,tot){return '<tr class="'+(tot?"tot":"pcorow")+(PCO.ramo===(tot?"":l.ramo)?" sel":"")+'" data-r="'+esc(tot?"":l.ramo)+'"><td class="left">'+(tot?"Total":"<b>"+esc(l.ramo)+"</b>")+"</td><td>"+brl2(l.anual)+"</td><td>"+brl2(l.planAte)+"</td><td>"+brl2(l.realAte)+'</td><td style="color:'+(l.desvio>0.5?"var(--crit)":l.desvio<-0.5?"var(--good)":"inherit")+'">'+brl2(l.desvio)+"</td><td>"+(l.planAte?pct(l.desvio/l.planAte,1):"–")+'</td><td style="font-weight:700;color:'+(l.saldo<0?"var(--crit)":"var(--navy)")+'">'+brl2(l.saldo)+"</td><td>"+pcoBarra(l.consumo)+'<span class="mu" style="font-size:11px">'+pct(l.consumo,0)+"</span></td><td>"+brl2(l.proj)+'</td><td style="color:'+(l.saldoProj<0?"var(--crit)":"inherit")+'">'+brl2(l.saldoProj)+'</td><td class="left">'+(tot?"":pcoBadge(l))+"</td></tr>"}
+  c.linhas.forEach(function(l){h+=row(l)});if(c.linhas.length)h+=row(t,true);
+  $("tbPco").innerHTML=h+"</tbody>";
+  var sel=c.linhas.find(function(l){return l.ramo===PCO.ramo})||t;if(sel===t)PCO.ramo="";
+  $("pcoMesTit").textContent="Planejado x Real mês a mês · "+(sel===t?"Todos os ramos":sel.ramo);
+  pcoGrafico($("chPco"),sel,mes,ano);
+  var hm='<thead><tr><th class="left"></th>'+MESES.map(function(m,i){return "<th"+(i===mes?' class="msel"':"")+">"+m+"</th>"}).join("")+"<th>Total</th></tr></thead><tbody>";
+  var Pm=sel.P.map(function(v){return +v||0}),Rm=sel.R.map(function(v,i){return i<=mes?v:0}),Fm=sel.T.map(function(v,i){return i>mes?v:(S.pcoCrit==="pago"?v-sel.R[i]:0)});
+  var acP=0,acR=0,aP=Pm.map(function(v){return acP+=v}),aR=Rm.map(function(v){return acR+=v});
+  function lin(lbl,arr,cls,fmt){return '<tr class="'+(cls||"")+'"><td class="left">'+lbl+"</td>"+arr.map(function(v,i){return "<td"+(i===mes?' class="msel"':"")+">"+(fmt?fmt(v,i):(Math.abs(v)>=0.5?brl(v):"–"))+"</td>"}).join("")+"<td><b>"+(cls==="acum"?"":brl(arr.reduce(function(t,v){return t+v},0)))+"</b></td></tr>"}
+  hm+=lin("Planejado",Pm)+lin("Realizado",Rm)+lin(S.pcoCrit==="pago"?"A pagar (previsto)":"Projeção (meses seguintes)",Fm,"mu")+
+    lin("Desvio (Real − Plan.)",Rm.map(function(v,i){return i<=mes?v-Pm[i]:0}),"",function(v,i){return i>mes?"–":'<span style="color:'+(v>0.5?"var(--crit)":v<-0.5?"var(--good)":"inherit")+'">'+brl(v)+"</span>"})+
+    lin("Planejado acumulado",aP,"acum")+lin("Realizado acumulado",aR.map(function(v,i){return i<=mes?v:NaN}),"acum",function(v){return isNaN(v)?"–":brl(v)})+
+    lin("Saldo disponível",aR.map(function(v,i){return i<=mes?sel.anual-v:NaN}),"acum",function(v){return isNaN(v)?"–":'<b style="color:'+(v<0?"var(--crit)":"var(--navy)")+'">'+brl(v)+"</b>"});
+  $("tbPcoMes").innerHTML=hm+"</tbody>";
+}
+function pcoGrafico(el,l,mes,ano){
+  var W=Math.max(320,el.clientWidth||800),H=W<560?230:280,pl=W<560?54:72,pr=8,pt=18,pb=28,iw=W-pl-pr,ih=H-pt-pb;
+  var P=l.P.map(function(v){return +v||0}),R=l.T.map(function(v,i){return i<=mes?l.R[i]:0}),F=l.T.map(function(v,i){return i>mes?v:(S.pcoCrit==="pago"?v-l.R[i]:0)});
+  var mx=Math.max.apply(null,[1].concat(P,R.map(function(v,i){return v+F[i]}))),max=niceMax(mx*1.18),y=function(v){return pt+ih-(v/max)*ih},bw=iw/12,b=Math.min(26,bw*.34),pid="hpco";
+  var s='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Planejado x realizado"><defs><pattern id="'+pid+'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--orange)" opacity=".16"/><rect width="2.2" height="6" fill="var(--orange)"/></pattern></defs>';
+  s+='<rect x="'+(pl+bw*mes)+'" y="'+pt+'" width="'+bw+'" height="'+ih+'" fill="var(--sel)"/>';
+  for(var k=0;k<=4;k++){var v=max/4*k,yy=y(v);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(k?"var(--grid)":"var(--axis)")+'"/><text x="'+(pl-8)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+compacto(v)+"</text>"}
+  function lab(x,v,yy,cor){return Math.abs(v)>=1&&bw>=40?'<text x="'+x+'" y="'+(yy-4)+'" text-anchor="middle" font-size="9.5" font-weight="600" fill="'+cor+'">'+compacto(v).replace("R$ ","")+"</text>":""}
+  for(var m=0;m<12;m++){var cx=pl+bw*m+bw/2,x1=cx-b-1,x2=cx+1;
+    if(P[m]>0){s+='<rect x="'+x1+'" y="'+y(P[m])+'" width="'+b+'" height="'+(y(0)-y(P[m]))+'" rx="3" fill="var(--navy)"><title>'+MESES[m]+" planejado: "+brl(P[m])+"</title></rect>"+lab(x1+b/2,P[m],y(P[m]),"var(--navy)")}
+    var top=y(0);if(R[m]>0){var h=y(0)-y(R[m]);s+='<rect x="'+x2+'" y="'+(top-h)+'" width="'+b+'" height="'+h+'" fill="var(--orange)"><title>'+MESES[m]+" realizado: "+brl(R[m])+"</title></rect>";top-=h}
+    if(F[m]>0){var h2=y(0)-y(F[m]);s+='<rect x="'+x2+'" y="'+(top-h2)+'" width="'+b+'" height="'+h2+'" fill="url(#'+pid+')"><title>'+MESES[m]+" previsto: "+brl(F[m])+"</title></rect>";top-=h2}
+    if(R[m]+F[m]>0)s+=lab(x2+b/2,R[m]+F[m],top,R[m]>P[m]&&P[m]>0?"var(--crit)":"var(--orange)");
+    s+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+(m===mes?"var(--orange)":"var(--text-2)")+'" font-weight="'+(m===mes?700:400)+'">'+MESES[m]+"</text>"}
+  el.innerHTML=s+"</svg>";
+}
+$("tbPco").addEventListener("click",function(e){var tr=e.target.closest("tr[data-r]");if(!tr)return;PCO.ramo=tr.dataset.r;renderPco()});
+$("pcoCrit").onchange=function(){S.pcoCrit=$("pcoCrit").value;render()};
+
+/* --- edição do planejado --- */
+function pcoAbrirEdit(origem){var ano=+$("fAno").value,src=origem||pcoPlan(ano),pl={};
+  pcoRamos(ano).concat(Object.keys(src)).forEach(function(r){pl[r]=(src[r]||Array(12).fill(0)).map(function(v){return +v||0})});
+  PCO.edit={ano:ano,pl:pl};render()}
+function renderPcoEdit(){var e=PCO.edit,ks=Object.keys(e.pl).sort();
+  $("pcoEditTit").textContent="Editar orçamento planejado · "+e.ano;
+  var h='<thead><tr><th class="left">Ramo</th>'+MESES.map(function(m){return "<th>"+m+"</th>"}).join("")+'<th>Total do ano</th><th title="Digite o valor anual e clique em ÷12">Distribuir anual</th></tr></thead><tbody>';
+  ks.forEach(function(r){var t=e.pl[r].reduce(function(a,b){return a+b},0);h+='<tr data-r="'+esc(r)+'"><td class="left"><b>'+esc(r)+"</b></td>"+e.pl[r].map(function(v,i){return '<td><input class="pcoin" type="number" step="any" data-m="'+i+'" value="'+(v?r2(v):"")+'"></td>'}).join("")+'<td class="pcot"><b>'+brl2(t)+'</b></td><td style="white-space:nowrap"><input class="pcoan" type="number" step="any" placeholder="anual" style="width:100px"> <button type="button" class="btn sm" data-div="1">÷12</button></td></tr>'});
+  var tm=MESES.map(function(_,i){return ks.reduce(function(t,r){return t+e.pl[r][i]},0)});
+  h+='<tr class="tot"><td class="left">Total</td>'+tm.map(function(v){return "<td>"+brl(v)+"</td>"}).join("")+"<td>"+brl2(tm.reduce(function(a,b){return a+b},0))+"</td><td></td></tr>";
+  $("tbPcoEdit").innerHTML=h+"</tbody>";
+}
+$("tbPcoEdit").addEventListener("change",function(ev){var tr=ev.target.closest("tr[data-r]");if(!tr||!ev.target.classList.contains("pcoin"))return;PCO.edit.pl[tr.dataset.r][+ev.target.dataset.m]=r2(xNum(String(ev.target.value).replace(",",".")));renderPcoEdit()});
+$("tbPcoEdit").addEventListener("click",function(ev){if(!ev.target.dataset.div)return;var tr=ev.target.closest("tr[data-r]"),v=xNum(String(tr.querySelector(".pcoan").value).replace(",","."));if(!v){alert("Digite o valor anual do ramo.");return}
+  var b=r2(v/12),arr=Array(12).fill(b);arr[11]=r2(v-b*11);PCO.edit.pl[tr.dataset.r]=arr;renderPcoEdit()});
+$("pcoAddRamo").onclick=function(){var r=String($("pcoNovoRamo").value||"").trim();if(!r)return;r=ramoN(r);if(!PCO.edit.pl[r])PCO.edit.pl[r]=Array(12).fill(0);$("pcoNovoRamo").value="";renderPcoEdit()};
+$("pcoEditar").onclick=function(){pcoAbrirEdit()};
+$("pcoCopiar").onclick=function(){var ano=+$("fAno").value,ant=pcoPlan(ano-1);if(!Object.keys(ant).length){alert("Não há orçamento cadastrado em "+(ano-1)+".");return}pcoAbrirEdit(ant);toast("Valores de "+(ano-1)+" copiados. Ajuste e clique em Salvar.")};
+$("pcoCancelar").onclick=function(){PCO.edit=null;render()};
+$("pcoSalvar").onclick=async function(){var e=PCO.edit,pl={};Object.keys(e.pl).forEach(function(r){if(e.pl[r].some(function(v){return v}))pl[r]=e.pl[r].map(r2)});
+  var tot=Object.keys(pl).reduce(function(t,r){return t+pl[r].reduce(function(a,b){return a+b},0)},0);PCO.edit=null;
+  await operar("Orçamento (PCO) "+e.ano+" salvo · "+Object.keys(pl).length+" ramos · "+brl(tot),function(base){base.orcamento=base.orcamento||{anos:{}};base.orcamento.anos=base.orcamento.anos||{};base.orcamento.anos[e.ano]=pl;base.orcamento.atualizadoPor=Store.usuario();base.orcamento.atualizadoEm=new Date().toISOString()})};
+
+/* --- Excel: modelo e importação --- */
+$("pcoModelo").onclick=function(){var ano=+$("fAno").value,pl=pcoPlan(ano),rs=pcoRamos(ano);Object.keys(pl).forEach(function(r){if(rs.indexOf(r)<0)rs.push(r)});rs.sort();
+  var rows=[["RAMO"].concat(MESES.map(function(m){return m.toUpperCase()})).concat(["TOTAL ANO"])];
+  rs.forEach(function(r,i){var a=pl[r]||Array(12).fill(0),n=i+2;rows.push([r].concat(a.map(function(v){return +v||0})).concat([{t:"n",f:"SUM(B"+n+":M"+n+")"}]))});
+  var ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:26}].concat(Array(13).fill({wch:13}));
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"PCO "+ano);XLSX.writeFile(wb,"Orcamento_PCO_Seguros_"+ano+".xlsx")};
+$("pcoArq").onchange=async function(ev){var f=ev.target.files[0];ev.target.value="";if(!f)return;
+  try{var wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),nome=wb.SheetNames[0],rows=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
+    var hi=rows.findIndex(function(r){return r&&r.some(function(c){return norm(c)==="ramo"})});if(hi<0)throw new Error("Não encontrei a coluna RAMO.");
+    var H=rows[hi].map(function(c){return norm(c)}),cr=H.indexOf("ramo"),cm=MES3.map(function(m,i){return H.findIndex(function(h){return h===m||h===MESES_N[i]||h.indexOf(m+" ")===0||h.indexOf(m+"/")===0})}),ca=H.findIndex(function(h){return /^(total|anual|orcamento|valor)/.test(h)});
+    var temMes=cm.some(function(i){return i>=0});if(!temMes&&ca<0)throw new Error("Não encontrei as colunas dos meses (JAN…DEZ) nem uma coluna de total anual.");
+    var mAno=(nome+" "+f.name).match(/20\d\d/),ano=mAno?+mAno[0]:+$("fAno").value,pl={};
+    rows.slice(hi+1).forEach(function(r){if(!r)return;var nm=String(r[cr]==null?"":r[cr]).trim();if(!nm||/^total/i.test(nm))return;var rm=ramoN(nm),a;
+      if(temMes)a=cm.map(function(i){return i>=0?r2(xNum(r[i])):0});else{var v=xNum(r[ca]),b=r2(v/12);a=Array(12).fill(b);a[11]=r2(v-b*11)}
+      if(a.some(function(v){return v})){pl[rm]=pl[rm]?pl[rm].map(function(v,i){return r2(v+a[i])}):a}});
+    var n=Object.keys(pl).length;if(!n)throw new Error("Nenhum valor encontrado.");
+    var tot=Object.keys(pl).reduce(function(t,r){return t+pl[r].reduce(function(a,b){return a+b},0)},0);
+    if(!confirm("Importar orçamento de "+ano+": "+n+" ramos, total "+brl(tot)+(temMes?"":" (valor anual dividido em 12 meses)")+".\n\nOs valores abrem na tela de edição para você conferir antes de salvar."))return;
+    if([].some.call($("fAno").options,function(o){return +o.value===ano}))$("fAno").value=String(ano);else{var op=document.createElement("option");op.textContent=ano;$("fAno").appendChild(op);$("fAno").value=String(ano)}
+    S.aba="pco";pcoAbrirEdit(pl);
+  }catch(x){console.error(x);alert("Não foi possível importar: "+x.message)}};
+
+/* ================= normalização + finalização automática ================= */
+function normalizarBase(base){ // parcelas antigas: data informada em aberto passa a ser o vencimento
+  (base.apolices||[]).forEach(function(p){(p.parcelas||[]).forEach(function(x){if(x.venc===undefined){if(!x.pago&&x.dataPg){x.venc=x.dataPg;x.dataPg=""}else x.venc=""}})});return base}
+function corteFinalizacao(){var y=HOJE.getFullYear(),m=HOJE.getMonth(),dia=Math.min(30,new Date(y,m+1,0).getDate());return HOJE.getDate()>=dia?comp(y,m):compAdd(comp(y,m),-1)}
+function aFinalizar(base){var c=corteFinalizacao();return base.apolices.filter(function(p){return p.fim&&compDe(p.fim)<=c&&(!p.st||/ATIV/.test(p.st))&&!/CANCEL|FINALIZ/.test(p.st||"")})}
+async function autoFinalizar(){if(S.ocupado||!S.base)return;var n=aFinalizar(S.base).length;if(!n)return;var c=corteFinalizacao();
+  await operar("Finalização automática (dia 30): "+n+" apólice(s) com vigência encerrada até "+compLbl(c)+" passaram para FINALIZADA",function(base){
+    var lst=aFinalizar(base);if(!lst.length)return false;var agora=new Date().toISOString();
+    lst.forEach(function(p){p.st="FINALIZADA";p.finalAuto=true;p.finalComp=compDe(p.fim);p.finalEm=agora;p.atualizadoPor="Automático (dia 30)";p.atualizadoEm=agora})})}
 
 /* ================= início ================= */
 async function iniciar(){
@@ -1147,7 +1359,7 @@ async function iniciar(){
     // sem histórico: abre o painel vazio; o histórico entra pelo botão "Atualizar pela planilha"
     S.hist=h||histEmbutido()||{arquivo:"—",importadoEm:new Date().toISOString(),abas:[],sinistros:[],avisos:[],cfg:{}};
     var rb=await Store.ler(CONFIG.fileBase);
-    if(rb){S.base=rb.dados;S.eTag=rb.eTag}
+    if(rb){S.base=normalizarBase(rb.dados);S.eTag=rb.eTag}
     else{
       $("gateMsg").textContent="Criando a base do painel…";
       var base=S.hist.abas.length?semearBase(S.hist,Store.usuario()):{versao:1,cutover:CONFIG.cutover,apolices:[],sinistros:[],fechamentos:[],log:[{quando:new Date().toISOString(),quem:Store.usuario(),o:"Base criada vazia (aguardando a planilha)"}]};
@@ -1158,7 +1370,7 @@ async function iniciar(){
     $("gate").hidden=true;$("app").hidden=false;setConn(true,MODO_LOCAL?"Modo local":"Sincronizado");
     $("pComp").value=comp(CUR_Y,CUR_M);
     if(!S.hist.abas.length&&!S.base.apolices.length)setTimeout(function(){toast("Painel vazio: clique em ⇪ Atualizar pela planilha para carregar a Gestao_de_Seguros.xlsx")},600);
-    initFiltros();render();
+    initFiltros();render();setTimeout(autoFinalizar,900);
     if(!MODO_LOCAL)setInterval(function(){if(!S.ocupado&&!document.querySelector("dialog[open]"))recarregar(true)},60000);
   }catch(e){console.error(e);$("gate").hidden=false;$("gateMsg").textContent="Não foi possível carregar: "+e.message;$("btnLogin").hidden=MODO_LOCAL}
 }
@@ -1188,7 +1400,7 @@ function parear(linhas,apolices){
   return {mP:mP,mB:mB};
 }
 function indexar(lista){var cont={},m={};lista.forEach(function(x){var k=chaveAp(x);cont[k]=(cont[k]||0)+1;m[k+"#"+cont[k]]=x});return m}
-var CAMPOS_CMP=[["fluig","Fluig"],["projuris","Projuris"],["seg","Seguradora"],["cor","Corretora"],["ts","Tipo de seguro"],["ini","Início","d"],["fim","Fim","d"],["premio","Prêmio","m"],["is","IS","m"],["st","Status"],["cond","Cond. pgto"],["canc","Data canc.","d"],["rest","Restituição","m"],["ativaTxt","Tipo"]];
+var CAMPOS_CMP=[["fluig","Fluig"],["projuris","Projuris"],["certidao","Certidão"],["contabil","Contábil"],["seg","Seguradora"],["cor","Corretora"],["ts","Tipo de seguro"],["ini","Início","d"],["fim","Fim","d"],["premio","Prêmio","m"],["is","IS","m"],["st","Status"],["cond","Cond. pgto"],["canc","Data canc.","d"],["rest","Restituição","m"],["ativaTxt","Tipo"]];
 function valCmp(x,k){if(k==="ativaTxt")return x.ativa!=null?(x.ativa?"Apólice Ativa":"—"):(norm(x.tipo)==="apolice ativa"?"Apólice Ativa":"—");var v=x[k];return v==null?"":v}
 function fmtCmp(v,t){return t==="m"?brl2(+v||0):t==="d"?fmtD(v):String(v||"—")}
 function futuroDaLinha(l,ano,de){var o={};l.pg.forEach(function(v,m){var c=comp(ano,m);if(v&&c>=de)o[c]=(o[c]||0)+v});if(l.px)l.px.forEach(function(v,m){var c=comp(ano+1,m);if(v&&c>=de)o[c]=(o[c]||0)+v});return o}
@@ -1199,7 +1411,7 @@ function compararBase(base,ult){
   var par=parear(ult.linhas,base.apolices),mP=par.mP,mB=par.mB,novas=[],alteradas=[],soPainel=[];
   Object.keys(mP).forEach(function(k){var l=mP[k],p=mB[k];
     if(!p){novas.push(l);return}
-    var mud=[];CAMPOS_CMP.forEach(function(f){var a=valCmp(p,f[0]),b=valCmp(l,f[0]);if((f[0]==="fluig"||f[0]==="projuris")&&!String(b).trim())return;if(f[2]==="m"?Math.abs((+a||0)-(+b||0))>0.5:String(a).trim()!==String(b).trim())mud.push({campo:f[1],de:fmtCmp(a,f[2]),para:fmtCmp(b,f[2])})});
+    var mud=[];CAMPOS_CMP.forEach(function(f){var a=valCmp(p,f[0]),b=valCmp(l,f[0]);if((f[0]==="fluig"||f[0]==="projuris"||f[0]==="certidao"||f[0]==="contabil")&&!String(b).trim())return;if(f[0]==="st"&&p.finalAuto&&/FINALIZ/.test(p.st)&&!/CANCEL/.test(b))return;if(f[2]==="m"?Math.abs((+a||0)-(+b||0))>0.5:String(a).trim()!==String(b).trim())mud.push({campo:f[1],de:fmtCmp(a,f[2]),para:fmtCmp(b,f[2])})});
     var fp=futuroDaLinha(l,ult.ano,deFut),fb=futuroDaApolice(p,deFut);
     // parcelas pagas no painel não são sobrescritas: compara só o que está em aberto
     p.parcelas.forEach(function(x){if(x.pago&&x.comp>=deFut&&fp[x.comp])fp[x.comp]-=x.valor});Object.keys(fp).forEach(function(c){if(Math.abs(fp[c])<0.5)delete fp[c]});
@@ -1263,7 +1475,7 @@ $("rcAplicar").onclick=async function(){
         var ab=primeiraAberta(base);if(ult.comp>=ab&&p.aprop){var k=compDiff(ab,ult.comp)+1;p.saldo=r2(Math.min(p.premio||Infinity,(p.saldo||0)+p.aprop*k));p.ultComp=compAdd(ab,-1)}
         base.apolices.push(p);nN++});
       if(optA)d.alteradas.forEach(function(a){var p=base.apolices.find(function(x){return x.id===a.p.id});if(!p)return;var l=a.l;
-        ["seg","cor","ts","ini","fim","premio","is","st","cond","canc","rest","cob","bu","cnpj","cc","obs","fluig","projuris"].forEach(function(k){if(l[k]!==undefined&&l[k]!==""&&l[k]!==null)p[k]=l[k]});
+        ["seg","cor","ts","ini","fim","premio","is","st","cond","canc","rest","cob","bu","cnpj","cc","obs","fluig","projuris","certidao","contabil"].forEach(function(k){if(k==="st"&&p.finalAuto&&/FINALIZ/.test(p.st)&&!/CANCEL/.test(l.st||""))return;if(l[k]!==undefined&&l[k]!==""&&l[k]!==null)p[k]=l[k]});
         p.ativa=norm(l.tipo)==="apolice ativa";
         // apropriação: só acompanha a planilha se a aba for do mesmo mês do último fechamento do painel
         if(ult.comp===ultFech){p.aprop=l.aprop;p.saldo=l.acum}
