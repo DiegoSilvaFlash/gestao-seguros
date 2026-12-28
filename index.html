@@ -220,6 +220,7 @@ class Zn{constructor(e,r){this.cacheOutcome=he,this.cacheManager=r,this.apiId=e.
   <h2 style="margin:18px 0 6px">Gestão de Seguros</h2>
   <p class="mu" id="gateMsg">Carregando…</p>
   <button class="btn primary" id="btnLogin" hidden>Entrar com Microsoft</button>
+  <div id="gateVazia" hidden style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn primary" id="btnVaziaRec">Já restaurei · recarregar</button><button class="btn" id="btnVaziaOk">Abrir com base vazia…</button></div>
   <div id="gateFileWrap" hidden style="margin-top:10px"><label class="btn primary">Selecionar Gestao_de_Seguros.xlsx<input type="file" id="gateFile" accept=".xlsx,.xlsm" hidden></label></div>
 </div></div>
 
@@ -595,7 +596,7 @@ var Store=(function(){
     return res;
   }
   async function meta(nome){
-    try{var r=await graph("/sites/"+siteId+"/drive/root:/"+encPath(CONFIG.folder)+"/"+encodeURIComponent(nome));return await r.json()}
+    try{var r=await graph("/sites/"+siteId+"/drive/root:/"+encPath(CONFIG.folder+"/"+nome));return await r.json()}
     catch(e){if(e.status===404)return null;throw e}
   }
   async function baixar(nome){
@@ -608,7 +609,7 @@ var Store=(function(){
   async function subir(nome,dados,eTag){
     var h={"Content-Type":"application/json"};if(eTag)h["If-Match"]=eTag;
     var q=eTag?"":"?@microsoft.graph.conflictBehavior=fail";
-    var r=await graph("/sites/"+siteId+"/drive/root:/"+encPath(CONFIG.folder)+"/"+encodeURIComponent(nome)+":/content"+q,{method:"PUT",headers:h,body:JSON.stringify(dados)});
+    var r=await graph("/sites/"+siteId+"/drive/root:/"+encPath(CONFIG.folder+"/"+nome)+":/content"+q,{method:"PUT",headers:h,body:JSON.stringify(dados)});
     var m=await r.json();itens[nome]=m;return m.eTag;
   }
   var api={
@@ -651,7 +652,8 @@ async function operar(descricao,fn){
     for(var tent=0;tent<4;tent++){
       var atual=await Store.ler(CONFIG.fileBase);
       var base=atual?atual.dados:S.base,eTag=atual?atual.eTag:null;
-      normalizarBase(base);var res=fn(base);if(res===false){S.ocupado=false;setConn(true,"Sincronizado");return false}
+      var hojeB=isoHoje();if(atual&&atual.dados&&(atual.dados.apolices||[]).length&&atual.dados.backupEm!==hojeB){try{await Store.gravar("_backup_painel/Painel_Seguros_Base_"+hojeB+".json",atual.dados,null)}catch(e){console.warn("backup",e)}}
+      normalizarBase(base);base.backupEm=hojeB;var res=fn(base);if(res===false){S.ocupado=false;setConn(true,"Sincronizado");return false}
       base.log=(base.log||[]);base.log.push({quando:new Date().toISOString(),quem:Store.usuario(),o:descricao});if(base.log.length>500)base.log=base.log.slice(-500);
       try{S.eTag=await Store.gravar(CONFIG.fileBase,base,eTag);S.base=base;S.rev=(S.rev||0)+1;break}
       catch(e){if((e.status===412||e.status===409)&&tent<3){await new Promise(function(r){setTimeout(r,500+Math.random()*800)});continue}throw e}
@@ -1428,8 +1430,15 @@ async function iniciar(){
     // sem histórico: abre o painel vazio; o histórico entra pelo botão "Atualizar pela planilha"
     S.hist=h||histEmbutido()||{arquivo:"—",importadoEm:new Date().toISOString(),abas:[],sinistros:[],avisos:[],cfg:{}};
     var rb=await Store.ler(CONFIG.fileBase);
-    if(rb){S.base=normalizarBase(rb.dados);S.eTag=rb.eTag}
+    if(rb){S.base=normalizarBase(rb.dados);S.eTag=rb.eTag;
+      if(!(S.base.apolices||[]).length&&!(S.base.fechamentos||[]).length&&!S.confirmouVazia){
+        $("gateMsg").innerHTML='<b style="color:#c4231b">⚠ A base do painel está vazia.</b><br>O arquivo <b>Painel_Seguros_Base.json</b> da pasta '+esc(CONFIG.folder)+' não tem apólices. Provavelmente o arquivo original foi movido ou excluído e o painel criou um vazio.<br><br>Restaure o original pela <b>Lixeira do SharePoint</b> (ou mova-o de volta para a pasta) e recarregue esta página. Não lance nada até restaurar.';
+        $("btnLogin").hidden=true;$("gateVazia").hidden=false;return}}
     else{
+      if(!S.confirmouVazia){
+        $("gateMsg").innerHTML='<b style="color:#c4231b">⚠ Base do painel não encontrada.</b><br>O arquivo <b>Painel_Seguros_Base.json</b> não está na pasta '+esc(CONFIG.folder)+'. Ele pode ter sido <b>movido, renomeado ou excluído</b>.<br><br>Mova o arquivo de volta (ou restaure pela <b>Lixeira do SharePoint</b>) e recarregue esta página.';
+        $("btnLogin").hidden=true;$("gateVazia").hidden=false;return}
+
       $("gateMsg").textContent="Criando a base do painel…";
       var base=S.hist.abas.length?semearBase(S.hist,Store.usuario()):{versao:1,cutover:CONFIG.cutover,apolices:[],sinistros:[],fechamentos:[],log:[{quando:new Date().toISOString(),quem:Store.usuario(),o:"Base criada vazia (aguardando a planilha)"}]};
       try{S.eTag=await Store.gravar(CONFIG.fileBase,base,null);S.base=base}
@@ -1443,6 +1452,8 @@ async function iniciar(){
     if(!MODO_LOCAL)setInterval(function(){if(!S.ocupado&&!document.querySelector("dialog[open]"))recarregar(true)},60000);
   }catch(e){console.error(e);$("gate").hidden=false;$("gateMsg").textContent="Não foi possível carregar: "+e.message;$("btnLogin").hidden=MODO_LOCAL}
 }
+$("btnVaziaOk").onclick=function(){if(prompt("Isto abre o painel com uma base nova e VAZIA. Só faça isso se tiver certeza de que não há base para restaurar.\n\nDigite CRIAR para continuar:")!=="CRIAR")return;S.confirmouVazia=true;$("gateVazia").hidden=true;iniciar()};
+$("btnVaziaRec").onclick=function(){location.reload()};
 $("btnLogin").onclick=async function(){$("gateMsg").textContent="Abrindo a janela de login da Microsoft… (libere pop-ups se o navegador bloquear)";
   try{await Store.login();iniciar()}catch(e){console.error(e);$("gateMsg").textContent=/popup_window_error|empty_window/.test(e.errorCode||e.message)?"O navegador bloqueou a janela de login. Libere pop-ups para este site e tente de novo.":"Login não concluído: "+(e.errorMessage||e.message)}};
 function pedirPlanilha(){return new Promise(function(ok){
